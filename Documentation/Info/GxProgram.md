@@ -89,6 +89,10 @@ set at runtime) makes texture map 0 the frame copy: see below.
   material left on. After it, the next material (or any other TEV setup) turns
   the program's off again (`GxResetIndirect`), and puts back the swap modes
   and swap table 0 that every other TEV setup takes as it finds them.
+- **Fading or tinting it**: channel 0's material colour (`COLOR0A0`) is
+  multiplied by the material's own colour and opacity (`MaterialLite:SetColor`,
+  `SetOpacity`), white and 1 unless a script changes them. A program that
+  takes its alpha from `RASA` can be faded per material that way.
 - **The frame copy**: a texgen with matrix byte 3 is the pixel's own place on
   the screen (the position through `GX_TEXMTX9`, projected), and with
   `MaterialLite:SetRefract(true)` texture map 0 is the frame as it was before

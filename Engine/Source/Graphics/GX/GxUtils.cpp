@@ -712,11 +712,21 @@ static void BindGxProgram(MaterialLite* material, const GxProgram& program, bool
         const uint8_t* c = program.mKonstColors[k];
         GX_SetTevKColor(GX_KCOLOR0 + k, { c[0], c[1], c[2], c[3] });
     }
+    // (channel 0's material colour tinted by the material's own colour and opacity -- white and 1 unless a script
+    //  changes them -- so a program can be faded or tinted per material from Lua, as any other material)
+    glm::vec4 tint = material->GetColor();
+    tint.a *= material->GetOpacity();
     for (uint32_t i = 0; i < 2; ++i)
     {
         const uint8_t* mat = program.mMatColors[i];
         const uint8_t* amb = program.mAmbColors[i];
-        GX_SetChanMatColor(i == 0 ? GX_COLOR0A0 : GX_COLOR1A1, { mat[0], mat[1], mat[2], mat[3] });
+        uint8_t m[4] = { mat[0], mat[1], mat[2], mat[3] };
+        if (i == 0)
+        {
+            for (uint32_t k = 0; k < 4; ++k)
+                m[k] = uint8_t(glm::clamp(float(mat[k]) * tint[k] + 0.5f, 0.0f, 255.0f));
+        }
+        GX_SetChanMatColor(i == 0 ? GX_COLOR0A0 : GX_COLOR1A1, { m[0], m[1], m[2], m[3] });
         GX_SetChanAmbColor(i == 0 ? GX_COLOR0A0 : GX_COLOR1A1, { amb[0], amb[1], amb[2], amb[3] });
     }
 
