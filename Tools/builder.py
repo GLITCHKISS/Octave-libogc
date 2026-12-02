@@ -20,10 +20,16 @@ errors ("Show every line" for the rest). All of it is in builder.log at the root
 Without the window (DolphinWorks' Engine page runs these; so can a script):
 
     python Tools/builder.py --status                     what's built, stale and missing: one JSON line
-    python Tools/builder.py --build gcn,editor [--toolchain C:/devkitPro]
+    python Tools/builder.py --build gcn,editor [--toolchain C:/devkitPro] [--toolset v143]
                                                          those parts, as the window builds them: each event
                                                          a JSON line ({"kind": "line" | "phase" | "step" |
                                                          "progress" | "count" | "done", "data": [...]})
+
+The C++ toolset: the projects ask for one (their PlatformToolset), and a PC may have only an older Visual Studio
+(2022's v143 where they ask for 2026's v145). Unless --toolset names another, the editor and the Windows game program
+are built with theirs where it's installed, else with the newest installed one, passed to MSBuild in place of theirs:
+the project files stay as they are. --status lists every Visual Studio's toolsets (needs.visual_studios), the one the
+projects ask for (needs.toolset_wanted) and the one a build would use (needs.toolset).
 """
 import io
 import json
@@ -91,6 +97,63 @@ def find_msbuild():
     except OSError:
         return None
     return Path(out[0]) if out and Path(out[0]).exists() else None
+
+
+TOOLSET = re.compile(r'^v(\d+)$')
+
+
+def find_visual_studios():
+    """Each Visual Studio with the C++ tools (vswhere): {name, msbuild, toolsets}, its C++ toolsets newest first --
+    2022's v143, 2026's v145, an older one installed beside it: what its MSBuild has in
+    Microsoft/VC/*/Platforms/x64/PlatformToolsets."""
+    installer = Path(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)')) / 'Microsoft Visual Studio' / 'Installer' / 'vswhere.exe'
+    tool = installer if installer.exists() else ROOT / 'External' / 'vswhere' / 'vswhere.exe'
+    if not tool.exists():
+        return []
+    try:
+        out = subprocess.run([str(tool), '-all', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+                              '-format', 'json', '-utf8'], capture_output=True,
+                             creationflags=0x08000000 if os.name == 'nt' else 0).stdout
+        installs = json.loads(out.decode('utf-8', 'replace') or '[]')
+    except (OSError, ValueError):
+        return []
+    found = []
+    for install in installs:
+        path = Path(install.get('installationPath', ''))
+        msbuild = path / 'MSBuild' / 'Current' / 'Bin' / 'MSBuild.exe'
+        toolsets = {p.name for p in path.glob('MSBuild/Microsoft/VC/*/Platforms/x64/PlatformToolsets/*')
+                    if p.is_dir() and TOOLSET.match(p.name)}
+        if msbuild.exists() and toolsets:
+            found.append({'name': install.get('displayName') or path.name, 'msbuild': str(msbuild),
+                          'toolsets': sorted(toolsets, key=lambda t: int(TOOLSET.match(t).group(1)), reverse=True)})
+    return found
+
+
+def wanted_toolset():
+    """The C++ toolset the projects ask for (Standalone.vcxproj's PlatformToolset, as all of them have), or None."""
+    try:
+        text = (ROOT / 'Standalone' / 'Standalone.vcxproj').read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return None
+    m = re.search(r'<PlatformToolset>\s*(v\d+)\s*</PlatformToolset>', text)
+    return m.group(1) if m else None
+
+
+def choose_toolset(choice='auto'):
+    """(MSBuild, toolset) for the Windows parts: the toolset chosen (v143...) where a Visual Studio has it; else
+    ('auto', or the one chosen isn't installed) the projects' own where one has it, else the newest any has -- passed
+    to MSBuild in place of theirs (msbuild_standalone), so a PC with an older Visual Studio than the projects ask for
+    still builds them. (MSBuild, None): a Visual Studio whose toolsets can't be read (its own choice). None: none."""
+    studios, wanted = find_visual_studios(), wanted_toolset()
+    for toolset in ([choice] if choice and choice != 'auto' else []) + ([wanted] if wanted else []):
+        msbuild = next((Path(s['msbuild']) for s in studios if toolset in s['toolsets']), None)
+        if msbuild:
+            return msbuild, toolset
+    newest = max(((int(TOOLSET.match(t).group(1)), t, s['msbuild']) for s in studios for t in s['toolsets']), default=None)
+    if newest:
+        return Path(newest[2]), newest[1]
+    msbuild = find_msbuild()
+    return (msbuild, None) if msbuild else None
 
 
 def find_vulkan():
@@ -322,9 +385,15 @@ class Builder:
         scroll.pack(side='right', fill='y')
         self.log.pack(side='left', fill='both', expand=True)
 
-        self.msbuild, self.vulkan = find_msbuild(), find_vulkan()
+        self.pick_toolset()
+        self.vulkan = find_vulkan()
         self.check()
         root.after(100, self.pump)
+
+    def pick_toolset(self, choice='auto'):
+        """The Visual Studio (its MSBuild) and C++ toolset the Windows parts are built with (choose_toolset)."""
+        picked = choose_toolset(choice)
+        self.msbuild, self.toolset = picked if picked else (None, None)
 
     # --- what the build needs -------------------------------------------------
 
@@ -391,7 +460,10 @@ class Builder:
         need_vs = want['editor'] or want['runtime']
         need_vulkan = want['shaders'] or need_vs          # the Windows build includes Vulkan's headers too
         if self.msbuild:
-            self.set_row('vs', True, str(self.msbuild.parents[3]))
+            wanted = wanted_toolset()
+            other = self.toolset and wanted and self.toolset != wanted
+            self.set_row('vs', True, str(self.msbuild.parents[3])
+                         + (f'  (toolset {self.toolset}, for the projects\' {wanted})' if other else ''))
         else:
             self.set_row('vs', False if need_vs else None, 'install Visual Studio with "Desktop development with C++"')
             ok = ok and not need_vs
@@ -646,8 +718,15 @@ class Builder:
     def msbuild_standalone(self, configuration, step):
         self.lines.put(('step', step))
         env = dict(os.environ, CL_MPCount='2', VULKAN_SDK=str(self.vulkan))
+        # (a toolset other than the projects' own -- theirs not installed, or another chosen: every project built
+        # with it, the project files left as they are)
+        wanted = wanted_toolset()
+        override = [f'/p:PlatformToolset={self.toolset}'] if self.toolset and wanted and self.toolset != wanted else []
+        if override:
+            self.say(f'Visual Studio: toolset {self.toolset} (the projects ask for {wanted})')
         return self.run([str(self.msbuild), 'Octave.sln', '/t:Standalone', f'/p:Configuration={configuration}',
-                         '/p:Platform=x64', '/m:2', '/v:m', '/nologo'], ROOT, env, self.counting(msbuild_total(configuration)))
+                         '/p:Platform=x64'] + override + ['/m:2', '/v:m', '/nologo'], ROOT, env,
+                        self.counting(msbuild_total(configuration)))
 
     def editor(self):
         if not self.msbuild_standalone('ReleaseEditor', 'compiling the editor'):
@@ -763,6 +842,7 @@ def status():
     devkitpro = next((t for t in toolchains if chosen and t.resolve() == Path(chosen).resolve()),
                      toolchains[0] if toolchains else None)
     git = (ROOT / '.git').exists()
+    studios, picked = find_visual_studios(), choose_toolset()
     return {
         'root': str(ROOT), 'version': version(), 'git': git,
         'parts': {
@@ -775,19 +855,23 @@ def status():
             'runtime': {'built': runtime.exists(), 'time': mtime(runtime),
                         'stale': git and runtime.exists() and windows_source > runtime.stat().st_mtime},
         },
-        'needs': {'msbuild': str(find_msbuild() or '') or None, 'vulkan': str(find_vulkan() or '') or None,
+        'needs': {'msbuild': str(picked[0]) if picked else None, 'vulkan': str(find_vulkan() or '') or None,
                   'toolchain': str(devkitpro) if devkitpro else None,
-                  'toolchain_label': toolchain_label(devkitpro) if devkitpro else None},
+                  'toolchain_label': toolchain_label(devkitpro) if devkitpro else None,
+                  # the C++ toolset: the one Automatic builds with, the projects' own, and every Visual Studio's
+                  'toolset': picked[1] if picked else None, 'toolset_wanted': wanted_toolset(),
+                  'visual_studios': studios},
     }
 
 
 class Headless(Builder):
     """The builder's steps, without the window: events to stdout as JSON lines."""
 
-    def __init__(self, toolchain=None):
+    def __init__(self, toolchain=None, toolset='auto'):
         self.lines = queue.Queue()
         self.busy = False
-        self.msbuild, self.vulkan = find_msbuild(), find_vulkan()
+        self.pick_toolset(toolset)
+        self.vulkan = find_vulkan()
         toolchains = find_toolchains()
         chosen = toolchain or toolchain_settings().get('chosen')
         self.devkitpro = (Path(toolchain) if toolchain else
@@ -815,12 +899,16 @@ def headless(argv):
     i = argv.index('--build')
     parts = set(argv[i + 1].split(',')) if i + 1 < len(argv) else set()
     toolchain = argv[argv.index('--toolchain') + 1] if '--toolchain' in argv else None
+    toolset = argv[argv.index('--toolset') + 1] if '--toolset' in argv and argv.index('--toolset') + 1 < len(argv) else 'auto'
     want = {key: key in parts for key, _ in Builder.PARTS}
     if not any(want.values()):
         emit('line', 'nothing to build: --build takes ' + ','.join(k for k, _ in Builder.PARTS), True)
         emit('done', False)
         return 2
-    builder = Headless(toolchain)
+    builder = Headless(toolchain, toolset)
+    if toolset != 'auto' and builder.toolset != toolset and (want['editor'] or want['runtime']):
+        instead = builder.toolset or "Visual Studio's own"
+        emit('line', f"toolset {toolset} isn't installed: building with {instead}", True)
     missing = builder.missing(want)
     if missing:
         for m in missing:
