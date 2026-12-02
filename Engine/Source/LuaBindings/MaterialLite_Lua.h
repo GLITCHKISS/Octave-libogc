@@ -20,6 +20,8 @@ struct MaterialLite_Lua
 
     static int SetTexture(lua_State* L);
     static int GetTexture(lua_State* L);
+    static int GetNumTextures(lua_State* L);
+    static int SetNumTextures(lua_State* L);
     static int GetShadingModel(lua_State* L);
     static int SetShadingModel(lua_State* L);
     //static int GetBlendMode(lua_State* L);

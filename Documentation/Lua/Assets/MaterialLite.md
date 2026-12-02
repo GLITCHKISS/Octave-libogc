@@ -15,18 +15,32 @@ Sig: `matLite = MaterialLite.Create(srcMat=nil)`
  - Ret: `MaterialLite matLite` Newly created material
 ---
 ### SetTexture
-Set the texture at a given slot. MaterialLite supports up to 4 textures.
+Set the texture at a given slot. MaterialLite supports up to 4 textures, slots 1 to 4.
+
+Only the slots in use are drawn (see [GetNumTextures](#getnumtextures)): a slot past them is drawn with the white texture, whatever was set there. A texture set in a slot past the ones in use raises the count to take it in, so a material made with `MaterialLite.Create()`, which uses one, can have a second texture set on it and draw it.
 
 Sig: `MaterialLite:SetTexture(slot, texture)`
- - Arg: `integer slot` Texture slot
+ - Arg: `integer slot` Texture slot (1 to 4)
  - Arg: `Texture texture` Texture asset
 ---
 ### GetTexture
-Get the texture assigned to a given slot. MaterialLite supports up to 4 textures.
+Get the texture assigned to a given slot. MaterialLite supports up to 4 textures, slots 1 to 4. A slot past the ones in use gives the white texture it's drawn with.
 
 Sig: `texture = MaterialLite:GetTexture(slot)`
- - Arg: `integer slot` Texture slot
+ - Arg: `integer slot` Texture slot (1 to 4)
  - Ret: `Texture texture` Assigned texture asset
+---
+### GetNumTextures
+Get how many texture slots are in use, from slot 1. A new material uses 1; a material asset uses what was saved with it (its Num Textures in the editor).
+
+Sig: `count = MaterialLite:GetNumTextures()`
+ - Ret: `integer count` Slots in use (0 to 4)
+---
+### SetNumTextures
+Set how many texture slots are in use, from slot 1. Slots past them are drawn with the white texture. `SetTexture` raises the count itself, so this is needed only to lower it, or to use slots whose textures a source material already has.
+
+Sig: `MaterialLite:SetNumTextures(count)`
+ - Arg: `integer count` Slots in use (0 to 4)
 ---
 ### GetShadingModel
 Get the shading model.
@@ -219,24 +233,30 @@ Sig: `MaterialLite:SetDepthTestDisabled(disabled)`
 ### GetUvMap
 Get the assigned UV map for a given texture slot.
 
+Unlike `SetTexture`, the slot counts from 0: slot 0 is `SetTexture`'s slot 1.
+
 Sig: `uvMap = MaterialLite:GetUvMap(slot)`
- - Arg: `integer slot` Texture slot
- - Ret: `integer uvMap` Assigned UV map (either 1 or 2)
+ - Arg: `integer slot` Texture slot (0 to 3)
+ - Ret: `integer uvMap` Assigned UV map, counted from 1: 1 the first UV set, 2 the second, 3 the environment map (one more than `SetUvMap` takes)
 ---
 ### SetUvMap
 Set the assigned UV map for a given texture slot.
 
+Unlike `SetTexture`, the slot counts from 0: slot 0 is `SetTexture`'s slot 1.
+
 Sig: `MaterialLite:SetUvMap(slot, uvMap)`
- - Arg: `integer slot` Texture slot
- - Arg: `integer uvMap` UV map index (either 1 or 2)
+ - Arg: `integer slot` Texture slot (0 to 3)
+ - Arg: `integer uvMap` UV map, counted from 0: 0 the first UV set, 1 the second, 2 the environment map
 ---
 ### GetTevMode
 Get the assigned TEV mode for a given texture slot. The TEV controls how multiple textures are combined together.
 
 See [TevMode](../Misc/Enums.md#tevmode)
 
+Unlike `SetTexture`, the slot counts from 0: slot 0 is `SetTexture`'s slot 1.
+
 Sig: `tevMode = MaterialLite:GetTevMode(slot)`
- - Arg: `integer slot` Texture slot
+ - Arg: `integer slot` Texture slot (0 to 3)
  - Ret: `TevMode(integer) tevMode` TEV mode
 ---
 ### SetTevMode
@@ -244,7 +264,9 @@ Set the assigned TEV mode for a given texture slot. The TEV controls how multipl
 
 See [TevMode](../Misc/Enums.md#tevmode)
 
+Unlike `SetTexture`, the slot counts from 0: slot 0 is `SetTexture`'s slot 1.
+
 Sig: `MaterialLite:SetTevMode(slot, tevMode)`
- - Arg: `integer slot` Texture slot
+ - Arg: `integer slot` Texture slot (0 to 3)
  - Arg: `TevMode(integer) tevMode` TEV mode
 ---

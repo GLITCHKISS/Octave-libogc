@@ -26,6 +26,31 @@ int MaterialLite_Lua::SetTexture(lua_State* L)
 
     mat->SetTexture((uint32_t)slot, texture);
 
+    // A texture put in a slot past the ones in use would never be seen (MaterialLite::GetTexture draws those
+    // white), and a material made here starts with one: the count raised to take it in.
+    if (texture != nullptr && slot >= 0 && uint32_t(slot) >= mat->GetNumTextures())
+    {
+        mat->SetNumTextures(uint32_t(slot) + 1);
+    }
+
+    return 0;
+}
+
+int MaterialLite_Lua::GetNumTextures(lua_State* L)
+{
+    MaterialLite* mat = CHECK_MATERIAL_LITE(L, 1);
+
+    lua_pushinteger(L, (lua_Integer)mat->GetNumTextures());
+    return 1;
+}
+
+int MaterialLite_Lua::SetNumTextures(lua_State* L)
+{
+    MaterialLite* mat = CHECK_MATERIAL_LITE(L, 1);
+    int32_t numTextures = CHECK_INTEGER(L, 2);
+
+    mat->SetNumTextures(numTextures < 0 ? 0u : uint32_t(numTextures));     // (over 4: warned of, and 4)
+
     return 0;
 }
 
@@ -405,6 +430,10 @@ void MaterialLite_Lua::Bind()
     REGISTER_TABLE_FUNC(L, mtIndex, SetTexture);
 
     REGISTER_TABLE_FUNC(L, mtIndex, GetTexture);
+
+    REGISTER_TABLE_FUNC(L, mtIndex, GetNumTextures);
+
+    REGISTER_TABLE_FUNC(L, mtIndex, SetNumTextures);
 
     REGISTER_TABLE_FUNC(L, mtIndex, GetShadingModel);
 

@@ -120,6 +120,11 @@ public:
     void SetTexture(uint32_t slot, Texture* texture);
     Texture* GetTexture(uint32_t slot);
 
+    // How many texture slots are in use, from the first: a slot at or past it is drawn with the white texture
+    // (GetTexture), whatever was set there. A new material uses one; a loaded one, what was saved with it.
+    uint32_t GetNumTextures() const;
+    void SetNumTextures(uint32_t numTextures);
+
     ShadingModel GetShadingModel() const;
     void SetShadingModel(ShadingModel shadingModel);
 

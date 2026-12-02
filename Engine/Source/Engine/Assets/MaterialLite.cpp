@@ -746,6 +746,22 @@ Texture* MaterialLite::GetTexture(uint32_t slot)
     return mLiteParams.mTextures[slot].Get<Texture>();
 }
 
+uint32_t MaterialLite::GetNumTextures() const
+{
+    return mLiteParams.mNumTextures;
+}
+
+void MaterialLite::SetNumTextures(uint32_t numTextures)
+{
+    if (numTextures > MATERIAL_LITE_MAX_TEXTURES)
+    {
+        LogWarning("MaterialLite::SetNumTextures(): %u slots asked for, %u at most", numTextures, MATERIAL_LITE_MAX_TEXTURES);
+        numTextures = MATERIAL_LITE_MAX_TEXTURES;
+    }
+
+    mLiteParams.mNumTextures = numTextures;
+}
+
 ShadingModel MaterialLite::GetShadingModel() const
 {
     return mLiteParams.mShadingModel;
