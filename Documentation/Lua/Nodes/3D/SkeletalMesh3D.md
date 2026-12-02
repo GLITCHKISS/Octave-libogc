@@ -215,3 +215,22 @@ Get the overridden bounds radius.
 Sig: `radius = SkeletalMesh3D:GetBoundsRadiusOverride()`
  - Ret: `number radius` Override radius
 ---
+### SetShadowRange
+Set the world heights its projected shadow (`EnableCastShadows`) may fall between: only what lies between `low` and `high` takes it. Without a range, the shadow falls on what's no higher than the node's origin and a little (0.3 m: its feet, for a mesh made with its origin there), and on anything under that, so a character standing on a platform shadows the floor under the platform too. Set it every frame from the ground under the character (a little under it, for slopes and edges) to its feet and a little. Set at runtime: not saved. GameCube and Vulkan.
+
+Sig: `SkeletalMesh3D:SetShadowRange(low, high)`
+ - Arg: `number low` The lowest world height the shadow falls on
+ - Arg: `number high` The highest
+---
+### ClearShadowRange
+Go back to the shadow's own rule (see `SetShadowRange`).
+
+Sig: `SkeletalMesh3D:ClearShadowRange()`
+---
+### GetShadowRange
+Get the shadow range set with `SetShadowRange`, or nil if none is.
+
+Sig: `low, high = SkeletalMesh3D:GetShadowRange()`
+ - Ret: `number low` The lowest world height the shadow falls on (nil: no range)
+ - Ret: `number high` The highest
+---

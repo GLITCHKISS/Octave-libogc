@@ -427,6 +427,8 @@ struct ProjShadow
     float mHalf = 1.0f;
     glm::vec3 mCenter = { 0.0f, 0.0f, 0.0f };
     float mTop = 0.0f;
+    float mCut = 0.0f;                          // (the highest it falls on: its first caster's range, else its feet)
+    float mLow = -1e30f;                        // (and the lowest: its first caster's range's, else none)
     glm::mat4 mViewProj = glm::mat4(1.0f);
     UniformBlock mBlock;
     std::vector<SkeletalMesh3D*> mCasters;
@@ -510,6 +512,10 @@ void GFX_RenderProjectedShadowMap(const std::vector<SkeletalMesh3D*>& casters)
             group->mHalf = half;
             group->mCenter = p;
             group->mTop = p.y + radius;
+            float low = 0.0f, high = 0.0f;
+            const bool ranged = caster->GetShadowRange(low, high);
+            group->mCut = ranged ? high : p.y + kProjShadowAboveFeet;
+            group->mLow = ranged ? low : -1e30f;
         }
 
         group->mCasters.push_back(caster);
@@ -553,7 +559,7 @@ void GFX_RenderProjectedShadowMap(const std::vector<SkeletalMesh3D*>& casters)
         glm::mat4 proj = glm::ortho(-ps.mHalf, ps.mHalf, -ps.mHalf, ps.mHalf, 0.1f, 200.0f);
         proj[1][1] *= -1.0f;
         ps.mViewProj = proj * view;
-        struct { glm::mat4 mViewProj; glm::vec4 mCut; } block = { ps.mViewProj, glm::vec4(c.y + kProjShadowAboveFeet, 0.0f, 0.0f, 0.0f) };
+        struct { glm::mat4 mViewProj; glm::vec4 mCut; } block = { ps.mViewProj, glm::vec4(ps.mCut, ps.mLow, 0.0f, 0.0f) };
         ps.mBlock = WriteUniformBlock(&block, sizeof(block));   // (the caster's shader reads only the matrix)
     }
 
@@ -639,7 +645,7 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
             Bounds b = comp->GetBounds();
             float dx = b.mCenter.x - ps.mCenter.x, dz = b.mCenter.z - ps.mCenter.z;
             float r = b.mRadius + reach;
-            if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop)
+            if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop || b.mCenter.y + b.mRadius < ps.mLow)
                 continue;
 
             BindPipelineConfig(PipelineConfig::ProjShadowReceiver);

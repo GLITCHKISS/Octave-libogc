@@ -2303,15 +2303,20 @@ struct GxProjShadow
     float mHalf = 1.0f;
     glm::vec3 mCenter = { 0.0f, 0.0f, 0.0f };
     float mTop = 0.0f;
+    float mCut = 0.0f;                          // (the highest it falls on: its first caster's range, else its feet)
+    float mLow = 0.0f;                          // (and the lowest, where its first caster has a range: mHasLow)
+    bool mHasLow = false;
     std::vector<SkeletalMesh3D*> mCasters;      // (cleared each frame, its room kept: no allocation once grown)
 };
 static GxProjShadow sProjShadows[kMaxProjShadows];
 static uint32_t sNumProjShadows = 0;            // (the groups drawn this frame, each with its texture filled)
 // The shadow only on what's no higher than the caster's feet and this, and not on what faces down -- as the Vulkan
 // receiver (ProjShadowReceiver.frag): laid straight down, it landed on anything in the column, a block over a
-// character's head and the underside of what he stands on. GX has no shader: each test is a texture coordinate
-// generated from the receiver (its world height, its world normal's y) on a step texture -- black on one side of
-// its middle, white on the other, sampled nearest -- added over the shadow, so white where the test fails.
+// character's head and the underside of what he stands on. A caster with a shadow range (SkeletalMesh3D::
+// SetShadowRange) has its own highest and lowest instead: the floor under the platform it stands on left out too.
+// GX has no shader: each test is a texture coordinate generated from the receiver (its world height, its world
+// normal's y) on a step texture -- black on one side of its middle, white on the other, sampled nearest -- added over
+// the shadow, so white where the test fails.
 static const float kProjShadowAboveFeet = 0.3f;
 static void* sProjShadowStep = nullptr;
 static GXTexObj sProjShadowStepObj;
@@ -2533,6 +2538,10 @@ void GFX_RenderProjectedShadowMap(const std::vector<SkeletalMesh3D*>& casters)
             group->mHalf = half;
             group->mCenter = p;
             group->mTop = p.y + radius;
+            float low = 0.0f, high = 0.0f;
+            group->mHasLow = caster->GetShadowRange(low, high);
+            group->mCut = group->mHasLow ? high : p.y + kProjShadowAboveFeet;
+            group->mLow = low;
         }
 
         group->mCasters.push_back(caster);
@@ -2737,12 +2746,12 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
     // the state every group's pass shares (each group then its own texture, matrices and scissor)
     GxResetIndirect();
     GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_POS, GX_TEXMTX9);
-    GX_SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_POS, GX_TEXMTX8);   // (its height: above the cut, white)
-    GX_SetTexCoordGen(GX_TEXCOORD2, GX_TG_MTX2x4, GX_TG_NRM, GX_TEXMTX7);   // (its normal: facing down, white)
+    // (the tests' texture coordinates, 1 on, each receiver's own: its height over the cut, under the lowest, its
+    // normal facing down -- each white where it fails)
     GX_LoadTexObj(&sProjShadowStepObj, GX_TEXMAP1);
     GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     GX_SetTevOp(GX_TEVSTAGE0, GX_REPLACE);
-    for (uint32_t i = 1; i <= 2; ++i)
+    for (uint32_t i = 1; i <= 3; ++i)
     {
         const uint8_t stage = uint8_t(GX_TEVSTAGE0 + i);
         GX_SetTevOrder(stage, GX_TEXCOORD0 + i, GX_TEXMAP1, GX_COLORNULL);
@@ -2778,7 +2787,7 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
         Mtx texFromWorld;
         c_guMtxConcat(texFromView, ps.mView, texFromWorld);
 
-        const float cut = ps.mCenter.y + kProjShadowAboveFeet;    // (the group's first caster's feet: its origin)
+        const float cut = ps.mCut;          // (the group's first caster's range's top, else its feet: its origin)
         const float reach = ps.mHalf * 1.42f;                     // (the box's corner)
 
         // the column the shadow can fall in, down to the lowest receiver it reaches: the pass scissored to it. A
@@ -2792,13 +2801,16 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
             Bounds b = comp->GetBounds();
             float dx = b.mCenter.x - ps.mCenter.x, dz = b.mCenter.z - ps.mCenter.z;
             float r = b.mRadius + reach;
-            if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop)
+            if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop ||
+                (ps.mHasLow && b.mCenter.y + b.mRadius < ps.mLow))
                 continue;
             yLow = glm::min(yLow, b.mCenter.y - b.mRadius);
             anyReceiver = true;
         }
         if (!anyReceiver)
             continue;
+        if (ps.mHasLow)
+            yLow = glm::max(yLow, ps.mLow);
         const int scissor = ProjShadowScissor(camera, ps, yLow - 0.05f, cut + 0.05f);
         if (scissor < 0)
             continue;
@@ -2818,11 +2830,12 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
                 continue;
             StaticMeshResource* res = mesh->GetResource();
 
-            // only what lies under the box, and not above the casters' top
+            // only what lies under the box, and not above the casters' top (nor wholly under the range's lowest)
             Bounds b = comp->GetBounds();
             float dx = b.mCenter.x - ps.mCenter.x, dz = b.mCenter.z - ps.mCenter.z;
             float r = b.mRadius + reach;
-            if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop)
+            if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop ||
+                (ps.mHasLow && b.mCenter.y + b.mRadius < ps.mLow))
                 continue;
 
             bool hasInstanceColors = comp->HasInstanceColors();
@@ -2841,6 +2854,18 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
                               { 0.0f, 0.0f, 0.0f, 0.5f },
                               { 0.0f, 0.0f, 0.0f, 1.0f } };
             GX_LoadTexMtxImm(heightMtx, GX_TEXMTX8, GX_TG_MTX2x4);
+            GX_SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_POS, GX_TEXMTX8);
+            uint32_t tests = 1;
+            if (ps.mHasLow)
+            {
+                // the range's lowest less its world height, the same way: under the lowest, past the middle, white
+                Mtx lowMtx = { { -model[1][0], -model[1][1], -model[1][2], ps.mLow - model[1][3] + 0.5f },
+                               { 0.0f, 0.0f, 0.0f, 0.5f },
+                               { 0.0f, 0.0f, 0.0f, 1.0f } };
+                GX_LoadTexMtxImm(lowMtx, GX_TEXMTX6, GX_TG_MTX2x4);
+                GX_SetTexCoordGen(GX_TEXCOORD1 + tests, GX_TG_MTX2x4, GX_TG_POS, GX_TEXMTX6);
+                ++tests;
+            }
             // a compact mesh has no normals: the height test alone
             const bool normals = !res->mCompact;
             if (normals)
@@ -2854,9 +2879,11 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
                                 { 0.0f, 0.0f, 0.0f, 0.5f },
                                 { 0.0f, 0.0f, 0.0f, 1.0f } };
                 GX_LoadTexMtxImm(downMtx, GX_TEXMTX7, GX_TG_MTX2x4);
+                GX_SetTexCoordGen(GX_TEXCOORD1 + tests, GX_TG_MTX2x4, GX_TG_NRM, GX_TEXMTX7);
+                ++tests;
             }
-            GX_SetNumTexGens(normals ? 3 : 2);
-            GX_SetNumTevStages(normals ? 3 : 2);
+            GX_SetNumTexGens(1 + tests);
+            GX_SetNumTevStages(1 + tests);
 
             if (hasColor)
             {

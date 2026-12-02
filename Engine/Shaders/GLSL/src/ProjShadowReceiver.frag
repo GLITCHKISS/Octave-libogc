@@ -6,8 +6,10 @@
 // white leaves it, the silhouette's grey darkens it. Outside the texture, its white border. The GX renderer's
 // projected shadow is the reference: its multiply is on the 8-bit (sRGB) colour, so in linear colour space the
 // grey is made linear first, to darken as much. Only what's no higher than mCut.x (its first caster's feet and a
-// little): above that, white -- a block over a character's head is not under it. Nor what faces down: a shadow laid
-// straight down can't fall on an underside (the bottom of what a character stands on took it too).
+// little, or its shadow range's top: SkeletalMesh3D::SetShadowRange) and no lower than mCut.y (the range's lowest;
+// without one, far below): outside that, white -- a block over a character's head is not under it, nor the floor
+// under the platform it stands on. Nor what faces down: a shadow laid straight down can't fall on an underside (the
+// bottom of what a character stands on took it too).
 
 #include "Common.glsl"
 
@@ -36,7 +38,7 @@ layout(location = 0) out vec4 outColor;
 
 void main()
 {
-    if (inPosition.y > projShadow.mCut.x || inNormal.y < 0.0)
+    if (inPosition.y > projShadow.mCut.x || inPosition.y < projShadow.mCut.y || inNormal.y < 0.0)
     {
         outColor = vec4(1.0);
         return;

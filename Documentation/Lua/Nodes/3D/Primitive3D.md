@@ -218,25 +218,25 @@ Sig: `Primitive3D:ClearForces()`
 
 ---
 ### EnableCastShadows
-Set whether this node should cast shadows. Projected shadows are only supported on Vulkan and aren't implemented yet.
+Set whether this node should cast a projected shadow: its silhouette from straight above, laid on what's under it. GameCube and Vulkan, for a SkeletalMesh3D (see its `SetShadowRange`).
 
 Sig: `Primitive3D:EnableCastShadows(enable)`
  - Arg: `boolean enable` Enable shadow casting
 ---
 ### ShouldCastShadows
-Check whether this node is set to cast shadows. Projected shadows are only supported on Vulkan and aren't implemented yet.
+Check whether this node is set to cast a projected shadow.
 
 Sig: `castShadows = Primitive3D:ShouldCastShadows()`
  - Ret: `boolean castShadows` Should cast shadows
 ---
 ### EnableReceiveShadows
-Set whether this node should be affected by projected shadows. Projected shadows are only supported on Vulkan and aren't implemented yet.
+Set whether this node should take projected shadows (a StaticMesh3D takes them unless told not to). GameCube and Vulkan.
 
 Sig: `Primitive3D:EnableReceiveShadows(enable)`
  - Arg: `boolean enable` Enable shadow receiving
 ---
 ### ShouldReceiveShadows
-Check whether this node should be affected by projected shadows. Projected shadows are only supported on Vulkan and aren't implemented yet.
+Check whether this node takes projected shadows.
 
 Sig: `receiveShadows = Primitive3D:ShouldReceiveShadows()`
  - Ret: `boolean receiveShadows` Should receive shadows

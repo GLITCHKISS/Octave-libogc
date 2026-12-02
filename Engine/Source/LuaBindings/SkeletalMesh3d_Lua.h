@@ -57,6 +57,9 @@ struct SkeletalMesh3D_Lua
     static int SetAnimEventHandler(lua_State* L);
     static int SetBoundsRadiusOverride(lua_State* L);
     static int GetBoundsRadiusOverride(lua_State* L);
+    static int SetShadowRange(lua_State* L);
+    static int ClearShadowRange(lua_State* L);
+    static int GetShadowRange(lua_State* L);
 
     static void Bind();
 };

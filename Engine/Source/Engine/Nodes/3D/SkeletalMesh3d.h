@@ -131,6 +131,13 @@ public:
     void SetBoundsRadiusOverride(float radius);
     float GetBoundsRadiusOverride() const;
 
+    // Where its projected shadow may fall: only on what lies between these world heights, low to high. Unset (the
+    // default), on what's no higher than this node's origin and a little (the feet, for a mesh made with its origin
+    // there), and on anything under that. Set at runtime: not saved.
+    void SetShadowRange(float low, float high);
+    void ClearShadowRange();
+    bool GetShadowRange(float& low, float& high) const;
+
     bool HasAnimatedThisFrame() const;
 
     ActiveAnimation* FindActiveAnimation(const char* animName);
@@ -262,6 +269,9 @@ protected:
     std::vector<ActiveAnimation> mActiveAnimations;
     std::vector<QueuedAnimation> mQueuedAnimations;
     float mBoundsRadiusOverride = 0.0f;
+    bool mShadowRangeSet = false;
+    float mShadowLow = 0.0f;
+    float mShadowHigh = 0.0f;
     std::vector<BoneChain> mBoneChains;
     std::vector<BoneCollider> mBoneColliders;
     std::vector<std::pair<int32_t, int32_t>> mBoneChainLinks;

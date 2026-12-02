@@ -498,6 +498,42 @@ int SkeletalMesh3D_Lua::GetBoundsRadiusOverride(lua_State* L)
     return 1;
 }
 
+int SkeletalMesh3D_Lua::SetShadowRange(lua_State* L)
+{
+    SkeletalMesh3D* comp = CHECK_SKELETAL_MESH_3D(L, 1);
+    float low = CHECK_NUMBER(L, 2);
+    float high = CHECK_NUMBER(L, 3);
+
+    comp->SetShadowRange(low, high);
+
+    return 0;
+}
+
+int SkeletalMesh3D_Lua::ClearShadowRange(lua_State* L)
+{
+    SkeletalMesh3D* comp = CHECK_SKELETAL_MESH_3D(L, 1);
+
+    comp->ClearShadowRange();
+
+    return 0;
+}
+
+int SkeletalMesh3D_Lua::GetShadowRange(lua_State* L)
+{
+    SkeletalMesh3D* comp = CHECK_SKELETAL_MESH_3D(L, 1);
+
+    float low = 0.0f, high = 0.0f;
+    if (!comp->GetShadowRange(low, high))
+    {
+        lua_pushnil(L);
+        return 1;
+    }
+
+    lua_pushnumber(L, low);
+    lua_pushnumber(L, high);
+    return 2;
+}
+
 void SkeletalMesh3D_Lua::Bind()
 {
     lua_State* L = GetLua();
@@ -576,6 +612,12 @@ void SkeletalMesh3D_Lua::Bind()
     REGISTER_TABLE_FUNC(L, mtIndex, SetBoundsRadiusOverride);
 
     REGISTER_TABLE_FUNC(L, mtIndex, GetBoundsRadiusOverride);
+
+    REGISTER_TABLE_FUNC(L, mtIndex, SetShadowRange);
+
+    REGISTER_TABLE_FUNC(L, mtIndex, ClearShadowRange);
+
+    REGISTER_TABLE_FUNC(L, mtIndex, GetShadowRange);
 
     lua_pop(L, 1);
     OCT_ASSERT(lua_gettop(L) == 0);

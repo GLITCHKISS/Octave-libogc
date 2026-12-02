@@ -524,6 +524,25 @@ float SkeletalMesh3D::GetBoundsRadiusOverride() const
     return mBoundsRadiusOverride;
 }
 
+void SkeletalMesh3D::SetShadowRange(float low, float high)
+{
+    mShadowRangeSet = true;
+    mShadowLow = (low < high) ? low : high;
+    mShadowHigh = (low < high) ? high : low;
+}
+
+void SkeletalMesh3D::ClearShadowRange()
+{
+    mShadowRangeSet = false;
+}
+
+bool SkeletalMesh3D::GetShadowRange(float& low, float& high) const
+{
+    low = mShadowLow;
+    high = mShadowHigh;
+    return mShadowRangeSet;
+}
+
 bool SkeletalMesh3D::HasAnimatedThisFrame() const
 {
     return mHasAnimatedThisFrame;
