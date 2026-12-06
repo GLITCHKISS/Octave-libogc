@@ -100,3 +100,25 @@ Set whether this mesh should have triangle collision data generated.
 Sig: `StaticMesh:EnableTriangleMeshCollision(enable)`
  - Arg: `boolean enable` Enable triangle collision
 ---
+### SetVertexData
+Set every vertex's position and color anew, at runtime. The mesh must have vertex colors (see HasVertexColor). On GameCube, a mesh loaded compact (`Renderer.SetCompactUnlitMeshes`) is written into a second array and swapped in, so the GPU never waits for the last frame. Not saved.
+
+Sig: `ok = StaticMesh:SetVertexData(xyz, rgba)`
+ - Arg: `table xyz` 3 numbers a vertex (x, y, z), for every vertex
+ - Arg: `table rgba` 4 numbers a vertex (r, g, b, a, 0-1), for every vertex
+ - Ret: `boolean ok` False if the tables are the wrong length or the mesh can't be changed
+---
+### SetVertexPositions
+Set the first `count` vertices' positions anew, keeping the other vertices and every color as they are. For a mesh only part of which moves each frame: only that part is read out of Lua, and no colors (SetVertexData reads every position and color each time). The mesh's bounds become those `count` vertices', so the rest must draw nothing (folded onto a point, say). The mesh must have vertex colors. Not saved.
+
+Sig: `ok = StaticMesh:SetVertexPositions(xyz, count)`
+ - Arg: `table xyz` 3 numbers a vertex (x, y, z), at least `count` of them
+ - Arg: `integer count` How many vertices, from the first
+ - Ret: `boolean ok` False if `count` is out of range, `xyz` is too short, or the mesh can't be changed
+
+```lua
+-- the first fan's corners moved; the colors (set once with SetVertexData) kept
+xyz[1], xyz[2], xyz[3] = x, y, z
+mesh:SetVertexPositions(xyz, usedFans * cornersAFan)
+```
+---
