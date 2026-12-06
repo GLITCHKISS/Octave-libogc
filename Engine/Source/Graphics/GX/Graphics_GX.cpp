@@ -2288,17 +2288,18 @@ void GFX_DrawShadowMeshComp(ShadowMesh3D* shadowMeshComp)
 // is fitted to the casters each frame, so the texture is spent on them alone and stays crisp at a small size.
 // For every caster wherever it is, as the Vulkan renderer's (e106e097): the casters in groups -- each into the first
 // group whose box its own box fits in (a character and what it wears or carries; a small one beside a big one), else
-// a group of its own -- up to six, each its own silhouette (drawn in the same corner in turn, copied out before the
+// a group of its own -- up to twelve, each its own silhouette (drawn in the same corner in turn, copied out before the
 // next) in its own texture and its own camera over its first caster. Each receiver under a group's box is drawn once
 // for it; where two groups meet, both darken it (each pass multiplies what the last left). One box for all, over the
 // first caster, lost any caster away from it, or laid its silhouette on the first's ground. One group: the draws as
 // before, a character alone unchanged.
 static const uint32_t kProjShadowRes = 128;
-static const uint32_t kMaxProjShadows = 6;
+static const uint32_t kMaxProjShadows = 12;   // (a character, the bird prince and a crew of six: seven groups
+                                              //  and more; four a row of the EFB corner, three rows at most)
 struct GxProjShadow
 {
     void* mTex = nullptr;                       // (kProjShadowRes square, I8: made the first time a frame needs this
-    GXTexObj mTexObj;                           //  many groups, then kept -- 16 KB each, 96 KB for all six)
+    GXTexObj mTexObj;                           //  many groups, then kept -- 16 KB each, 192 KB for all twelve)
     Mtx mView;
     float mHalf = 1.0f;
     glm::vec3 mCenter = { 0.0f, 0.0f, 0.0f };
@@ -2475,7 +2476,7 @@ void GFX_RenderProjectedShadowMap(const std::vector<SkeletalMesh3D*>& casters)
     // second group over a parachute wider than its wearer's box darkened the floor twice where they met). The others
     // each into the first group whose box their own box fits in (a small one walked up to a big one joins it; never
     // the other way, cut off by the small one's box), else a group of its own -- its camera over it, looking straight
-    // down, its view half the size of the caster's bounds each way (the bounds hold it in every pose). Past six, a
+    // down, its view half the size of the caster's bounds each way (the bounds hold it in every pose). Past twelve, a
     // caster in none: no shadow.
     auto wornBy = [&casters](SkeletalMesh3D* caster) -> SkeletalMesh3D*
     {

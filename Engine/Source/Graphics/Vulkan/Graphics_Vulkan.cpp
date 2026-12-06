@@ -415,7 +415,7 @@ void GFX_DrawShadowMeshComp(ShadowMesh3D* shadowMeshComp)
 // projShadow.mViewProj), multiplying what is there: where two groups' shadows meet, both darken it. (One box for all,
 // over the first caster, left any other far from it without a shadow.) GX draws the same groups.
 static const uint32_t kProjShadowRes = 128;
-static const uint32_t kMaxProjShadows = 6;
+static const uint32_t kMaxProjShadows = 12;   // (as the GX renderer's)
 // The shadow only on what's no higher than its group's first caster's feet and this: laid straight down, it landed
 // on anything in the column -- a block over a character's head took it too
 static const float kProjShadowAboveFeet = 0.3f;
