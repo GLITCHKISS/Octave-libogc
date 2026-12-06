@@ -112,6 +112,31 @@ int StaticMesh_Lua::SetVertexData(lua_State* L)
     return 1;
 }
 
+// mesh:SetVertexPositions(xyz, count) -> bool: the first `count` vertices' positions set anew (xyz: a flat table of 3
+// numbers a vertex, at least `count` of them), the rest and every colour kept (see StaticMesh::SetVertexPositions). For a
+// mesh only part of which moves each frame: only that part read out of Lua, and no colours.
+int StaticMesh_Lua::SetVertexPositions(lua_State* L)
+{
+    StaticMesh* mesh = CHECK_STATIC_MESH(L, 1);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    const lua_Integer count = luaL_checkinteger(L, 3);
+    if (count <= 0 || (uint32_t)count > mesh->GetNumVertices() || (lua_Integer)luaL_len(L, 2) < count * 3)
+    {
+        lua_pushboolean(L, false);
+        return 1;
+    }
+    static std::vector<float> xyz;
+    xyz.resize((size_t)count * 3);
+    for (lua_Integer i = 0; i < count * 3; ++i)
+    {
+        lua_rawgeti(L, 2, i + 1);
+        xyz[(size_t)i] = (float)lua_tonumber(L, -1);
+        lua_pop(L, 1);
+    }
+    lua_pushboolean(L, mesh->SetVertexPositions(xyz.data(), (uint32_t)count));
+    return 1;
+}
+
 int StaticMesh_Lua::GetNumIndices(lua_State* L)
 {
     StaticMesh* mesh = CHECK_STATIC_MESH(L, 1);
@@ -269,6 +294,7 @@ void StaticMesh_Lua::Bind()
     REGISTER_TABLE_FUNC(L, mtIndex, SetPaletteColors);
 
     REGISTER_TABLE_FUNC(L, mtIndex, SetVertexData);
+    REGISTER_TABLE_FUNC(L, mtIndex, SetVertexPositions);
 
     lua_pop(L, 1);
     OCT_ASSERT(lua_gettop(L) == 0);

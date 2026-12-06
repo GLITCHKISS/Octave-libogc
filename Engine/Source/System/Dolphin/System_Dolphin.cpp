@@ -1491,8 +1491,13 @@ void OctLog(const char* format, ...)
     SYS_Report("%s\n", buffer);          // a Dolphin test build: its log window
     return;
 #endif
+#if __has_include("IsoLog_local.h")
+    // Only with an SD log to write. Without IsoLog_local.h, IsoLog is nothing -- and taking the ISO lock for it
+    // anyway, every log line waited out any disc read another thread had under way: the asset loader's 128 KB
+    // read of a texture was a 10-44 ms frame on hardware, whenever a line was logged meanwhile.
     SCOPED_LOCK(GetIsoMutex());
     IsoLog("%s", buffer);
+#endif
 }
 
 // Serialize file I/O with the engine's ISO reads and log writes. For game code that reads the SD

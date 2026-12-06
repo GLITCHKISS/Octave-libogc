@@ -1017,6 +1017,92 @@ bool StaticMesh::SetVertexData(const float* xyz, const uint32_t* rgba, uint32_t 
     return true;
 }
 
+// The first `count` vertices' positions set anew; the rest, and every colour, kept as they are (a mesh with vertex
+// colours, as SetVertexData's). For a mesh only part of which moves each frame (a lamp's bands of light: the fans in
+// use): only that part copied in. Its bounds are those `count` vertices' -- the rest must draw nothing (folded onto a
+// point, say), or they could be culled with it.
+bool StaticMesh::SetVertexPositions(const float* xyz, uint32_t count)
+{
+    if (count == 0 || count > mNumVertices || !mHasVertexColor || !IsLoaded())
+    {
+        return false;
+    }
+
+    glm::vec3 lo = { FLT_MAX, FLT_MAX, FLT_MAX };
+    glm::vec3 hi = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        glm::vec3 p = { xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2] };
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+
+#if API_GX && !EDITOR
+    StaticMeshResource* resource = GetResource();
+    GxMeshListsNoCull(resource->mColorDisplayList);
+    GxMeshListsNoCull(resource->mDisplayList);
+    if (resource->mCompact && resource->mCompactVertices != nullptr)
+    {
+        // Into the spare array, then swap (SetVertexData's): the rest and the colours copied over first, as they are.
+        if (resource->mCompactSpare == nullptr)
+        {
+            resource->mCompactSpare = memalign(32, mNumVertices * 16);
+        }
+        uint8_t* compact = (uint8_t*)resource->mCompactSpare;
+        if (compact == nullptr)
+        {
+            GxWaitGpu();                        // no room for a second array: write this one, safely
+            compact = (uint8_t*)resource->mCompactVertices;
+        }
+        else
+        {
+            memcpy(compact, resource->mCompactVertices, mNumVertices * 16);
+        }
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            memcpy(compact + i * 16, xyz + i * 3, 12);
+        }
+        DCFlushRange(compact, mNumVertices * 16);
+        if (compact == resource->mCompactSpare)
+        {
+            resource->mCompactSpare = resource->mCompactVertices;
+            resource->mCompactVertices = compact;
+        }
+    }
+    else if (mVertices != nullptr)
+    {
+        GxWaitGpu();                            // in place: let the GPU finish the last frame first
+        VertexColor* vertices = GetColorVertices();
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            vertices[i].mPosition = { xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2] };
+        }
+        DCFlushRange(vertices, mNumVertices * sizeof(VertexColor));
+    }
+    else
+    {
+        return false;
+    }
+    GX_InvVtxCache();
+#else
+    if (mVertices == nullptr || mIndices == nullptr)
+    {
+        return false;
+    }
+    VertexColor* vertices = GetColorVertices();
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        vertices[i].mPosition = { xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2] };
+    }
+    GFX_DestroyStaticMeshResource(this);
+    GFX_CreateStaticMeshResource(this, true, mNumVertices, vertices, mNumIndices, mIndices);
+#endif
+
+    mBounds.mCenter = (lo + hi) * 0.5f;
+    mBounds.mRadius = glm::length(hi - lo) * 0.5f;
+    return true;
+}
+
 bool StaticMesh::UpdateVertexResource()
 {
     if (mVertices == nullptr || mNumVertices == 0 || !IsLoaded())

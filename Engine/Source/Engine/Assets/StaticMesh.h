@@ -104,6 +104,7 @@ public:
     // mesh files store them). The bounds follow. On GX the arrays the display list reads are
     // written in place; elsewhere the GPU buffers are made again (they are small).
     bool SetVertexData(const float* xyz, const uint32_t* rgba, uint32_t count);
+    bool SetVertexPositions(const float* xyz, uint32_t count);
 
     // After a program has written the vertices in place (GetVertices / GetColorVertices, the same
     // number of them): the GPU's copy brought up to date. On GX the arrays the GPU reads are those

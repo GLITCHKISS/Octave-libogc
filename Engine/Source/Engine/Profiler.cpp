@@ -61,6 +61,7 @@ namespace
         uint32_t mFrame;            // which frame mFrameMs is
         double mAllocKb;
         double mFreedKb;
+        float mPrevMs;              // the last frame's, kept as it ended (LuaPerfFrameDone): a HITCH line's
     };
     const uint32_t kMaxLuaPerf = 48;                    // (a game's scripts and their PerfBegin parts: 24 were too few,
                                                         //  the later parts never logged)
@@ -169,6 +170,29 @@ namespace
         }
         OctLog("%s", line);
     }
+
+    // As a frame ends: each entry's time in it kept, for a HITCH line logged in the next (the frame's length is only
+    // known then: the clock is read as the next one starts)
+    void LuaPerfFrameDone(uint32_t frame)
+    {
+        for (uint32_t i = 0; i < sNumLuaPerf; ++i)
+        {
+            sLuaPerf[i].mPrevMs = (sLuaPerf[i].mFrame == frame) ? sLuaPerf[i].mFrameMs : 0.0f;
+        }
+    }
+
+    // The scripts that took a millisecond or more in the last frame, onto a HITCH line
+    int AppendLuaHitch(char* line, int at, int size)
+    {
+        for (uint32_t i = 0; i < sNumLuaPerf && at < size - 40; ++i)
+        {
+            if (sLuaPerf[i].mPrevMs >= 1.0f)
+            {
+                at += snprintf(line + at, size - at, " %s=%.1f", sLuaPerf[i].mName, sLuaPerf[i].mPrevMs);
+            }
+        }
+        return at;
+    }
 }
 
 void OctLuaPerfBegin(const char* name)
@@ -200,10 +224,17 @@ void OctLuaPerfEnd()
     }
 }
 
+// HITCH: a frame over kHitchMs, logged as it happens -- its length and what it spent it on (each stat of a
+// millisecond or more, then each script's). The clock is read as a frame starts, so a frame's length is known only in
+// the next one: what's logged is the frame before (sPrev), as kept when it ended. (The PERF worst line is the same.)
+static const float kHitchMs = 25.0f;
+
 static void LogFrameStats(const std::vector<CpuStat>& stats, float deltaTime)
 {
     static float sSum[kPerfMaxStats] = {};
     static float sWorst[kPerfMaxStats] = {};
+    static float sPrev[kPerfMaxStats] = {};             // the frame before's stats: the one deltaTime is the length of
+    static bool sHavePrev = false;
     static float sWorstFrame = 0.0f;
     static float sTime = 0.0f;
     static uint32_t sFrames = 0;
@@ -220,6 +251,7 @@ static void LogFrameStats(const std::vector<CpuStat>& stats, float deltaTime)
         sWorstFrame = 0.0f;
         sTime = 0.0f;
         sFrames = 0;
+        sHavePrev = false;
         return;
     }
 
@@ -231,14 +263,37 @@ static void LogFrameStats(const std::vector<CpuStat>& stats, float deltaTime)
         sSum[i] += stats[i].mTime;
     }
 
+    if (frameMs > kHitchMs && sHavePrev)
+    {
+        char line[500];
+        int at = snprintf(line, sizeof(line), "HITCH %.0fms:", frameMs);
+        for (uint32_t i = 0; i < count && at < int(sizeof(line)) - 24; ++i)
+        {
+            if (sPrev[i] >= 1.0f)
+            {
+                at += snprintf(line + at, sizeof(line) - at, " %s=%.1f", stats[i].mName, sPrev[i]);
+            }
+        }
+        at += snprintf(line + at, sizeof(line) - at, " | lua");
+        at = AppendLuaHitch(line, at, int(sizeof(line)));
+        OctLog("%s", line);
+    }
+
     if (frameMs > sWorstFrame)
     {
         sWorstFrame = frameMs;
         for (uint32_t i = 0; i < count; ++i)
         {
-            sWorst[i] = stats[i].mTime;
+            sWorst[i] = sHavePrev ? sPrev[i] : stats[i].mTime;
         }
     }
+
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        sPrev[i] = stats[i].mTime;
+    }
+    sHavePrev = true;
+    LuaPerfFrameDone(GetEngineState()->mFrameNumber);
 
     sTime += deltaTime;
     sFrames++;

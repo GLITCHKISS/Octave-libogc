@@ -30,6 +30,7 @@ struct StaticMesh_Lua
     static int ApplyStagedColors(lua_State* L);
     static int SetPaletteColors(lua_State* L);
     static int SetVertexData(lua_State* L);
+    static int SetVertexPositions(lua_State* L);
 
     static void Bind();
 };
