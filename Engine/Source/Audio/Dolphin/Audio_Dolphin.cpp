@@ -1813,6 +1813,41 @@ static void AramStoreWave(SoundWave* soundWave)
     soundWave->MoveWaveDataToAram(at);
 }
 
+// A PCM sound effect's bytes, still in the file just loaded (SoundWave::LoadStream), into ARAM through a small buffer:
+// the same bytes AramStoreWave would move, without first copying the whole sound into a buffer of its own -- which,
+// for a long one in a heap a big scene has nearly filled, found no room (no sound at all). Called on whichever thread
+// loaded the sound.
+bool AUD_StorePcm(SoundWave* soundWave, const uint8_t* data, uint32_t size)
+{
+    if (!sAramReady || soundWave->GetStream() || data == nullptr || size == 0)
+        return false;
+
+    static const uint32_t kPiece = 16 * 1024;           // (a multiple of 32: AramDma's pieces start aligned)
+    const uint32_t at = AramAlloc(size);
+    if (at == 0)
+    {
+        OctLog("ARAM full: '%s' (%u bytes) stays in main memory", soundWave->GetName().c_str(), size);
+        return false;
+    }
+    uint8_t* bounce = (uint8_t*)memalign(32, kPiece);
+    if (bounce == nullptr)
+    {
+        AUD_FreeAram(at);
+        return false;
+    }
+    for (uint32_t off = 0; off < size; off += kPiece)
+    {
+        const uint32_t len = glm::min(kPiece, size - off);
+        memcpy(bounce, data + off, len);
+        if (len < kPiece)
+            memset(bounce + len, 0, ((len + 31) & ~31u) - len);   // (the last piece rounded up to 32: AramDma's)
+        AramDma(AR_MRAMTOARAM, bounce, at + off, len);
+    }
+    free(bounce);
+    soundWave->MoveWaveDataToAram(at);
+    return true;
+}
+
 // A DSP-ADPCM sound loaded into memory (SoundWave::LoadDspAdpcm) decoded into ARAM a piece at a time, through a 14 KB
 // buffer: its PCM is never whole in main memory, and from then on it is an ARAM sound as any other (AramVoiceStart, its
 // loops filled whole). No ARAM, or no room: decoded into main memory, a sound in main memory as any other. Called on

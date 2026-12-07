@@ -58,6 +58,9 @@ bool AUD_ReleaseTrack(SoundWave* soundWave);
 // piece at a time (its PCM is never whole in main memory), then played as any ARAM sound. No ARAM, or no room: decoded
 // into main memory instead. `data` is its channels' nibble data (SoundWave::GetAdpcmInfo's layout). False: no memory.
 bool AUD_StoreAdpcm(SoundWave* soundWave, const uint8_t* data, uint32_t size);
+// A PCM sound effect loading: its bytes (in the loaded file) copied into ARAM a piece at a time, so it's never whole in
+// main memory a second time. False: no ARAM, or no room there (it loads into main memory as before).
+bool AUD_StorePcm(SoundWave* soundWave, const uint8_t* data, uint32_t size);
 #endif
 
 // Streaming PCM voices: push audio that is produced at runtime (e.g. a video's

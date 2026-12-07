@@ -288,6 +288,17 @@ void SoundWave::LoadStream(Stream& stream, Platform platform)
 #endif
         // Waveform
         mWaveDataSize = stream.ReadUint32();
+#if PLATFORM_GAMECUBE && !EDITOR
+        // straight from the file's bytes into ARAM, a piece at a time (AUD_StorePcm): never in main memory twice, the
+        // file's copy and its own -- a long one's second copy found no room as a big scene loaded, and it had no sound.
+        // (No ARAM, or no room there: in main memory, as below.)
+        if (stream.GetPos() + mWaveDataSize <= stream.GetSize() &&
+            AUD_StorePcm(this, (const uint8_t*)stream.GetData() + stream.GetPos(), mWaveDataSize))
+        {
+            stream.SetPos(stream.GetPos() + mWaveDataSize);
+            return;
+        }
+#endif
         mWaveData = AUD_AllocWaveBuffer(mWaveDataSize);
         if (mWaveData == nullptr)
         {
