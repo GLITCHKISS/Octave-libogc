@@ -2886,15 +2886,34 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
             GX_SetNumTexGens(1 + tests);
             GX_SetNumTevStages(1 + tests);
 
-            if (hasColor)
+            if (hasColor && res->mColorDisplayList == nullptr)
+                res->mColorDisplayList = CreateMeshDisplayList(mesh, true, res->mColorDisplayListSize);
+            void* list = hasColor ? res->mColorDisplayList : res->mDisplayList;
+            const uint32_t listSize = hasColor ? res->mColorDisplayListSize : res->mDisplayListSize;
+
+            // only its batches under the box, by the same test as the receiver's own with each batch's sphere (a
+            // map-sized mesh's are patches of ground: CreateMeshDisplayList). One outside it would only have been
+            // multiplied by the texture's white border (or the tests' white): the picture is the same.
+            const glm::mat4& rt = comp->GetRenderTransform();
+            const float scale = glm::sqrt(glm::max(glm::max(glm::dot(glm::vec3(rt[0]), glm::vec3(rt[0])),
+                                                            glm::dot(glm::vec3(rt[1]), glm::vec3(rt[1]))),
+                                                   glm::dot(glm::vec3(rt[2]), glm::vec3(rt[2]))));
+            const uint32_t parts = GxMeshListCount(list, listSize);
+            for (uint32_t pi = 0; pi < parts; ++pi)
             {
-                if (res->mColorDisplayList == nullptr)
-                    res->mColorDisplayList = CreateMeshDisplayList(mesh, true, res->mColorDisplayListSize);
-                CallMeshDisplayList(res->mColorDisplayList, res->mColorDisplayListSize);
-            }
-            else
-            {
-                CallMeshDisplayList(res->mDisplayList, res->mDisplayListSize);
+                float c[3], pr;
+                GxMeshListSphere(list, pi, c, pr);
+                if (pr < 1e29f)
+                {
+                    const glm::vec4 pc = rt * glm::vec4(c[0], c[1], c[2], 1.0f);
+                    const float wr = pr * scale;
+                    const float px = pc.x - ps.mCenter.x, pz = pc.z - ps.mCenter.z;
+                    const float pReach = wr + reach;
+                    if (px * px + pz * pz > pReach * pReach || pc.y - wr > ps.mTop ||
+                        (ps.mHasLow && pc.y + wr < ps.mLow))
+                        continue;
+                }
+                GxCallMeshListPart(list, pi);
             }
         }
     }

@@ -117,6 +117,12 @@ static const uint32_t kQuantStride = 14;
 bool GFX_MaterialAllowsCompact(class Material* material);
 void CallMeshDisplayList(void* displayList, uint32_t size);
 void DestroyMeshDisplayList(void* displayList);
+// A mesh's batches one at a time: how many (0 without lists), each one's bounding sphere in the mesh's own space (a
+// radius of 1e30 never to be left out), and each drawn on its own. A map-sized mesh's batches are patches of ground
+// (CreateMeshDisplayList): the projected shadows' receivers draw the ones under a shadow.
+uint32_t GxMeshListCount(void* displayList, uint32_t size);
+void GxMeshListSphere(void* displayList, uint32_t i, float center[3], float& radius);
+void GxCallMeshListPart(void* displayList, uint32_t i);
 
 // BATCH CULLING -- written and tested (Dolphin, 2026-09-24) but NOT HOOKED UP: nothing calls it.
 // A mesh's display lists are batches with bounding spheres; this draws only the batches in view.

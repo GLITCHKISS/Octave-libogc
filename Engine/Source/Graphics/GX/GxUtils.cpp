@@ -21,6 +21,7 @@
 #include <malloc.h>
 #include <math.h>
 #include <algorithm>
+#include <vector>
 
 extern GxContext gGxContext;
 
@@ -1641,6 +1642,34 @@ namespace
 {
     const uint32_t kBatchFaces = kGxStripMaxFaces;         // (GxStripFaces' limit: the same scratch)
 
+    // A map-sized mesh's batches are its faces by kCellSize-metre square (CreateMeshDisplayList). Map-sized: its
+    // bounding sphere between kMapSizedMin and kMapSizedMax across -- a level's floor, wall, ramps; a sky dome or a sun
+    // set far off (hundreds of metres) is left in the mesh's order, as is anything smaller.
+    const float kCellSize = 12.5f;
+    const float kMapSizedMin = 25.0f;
+    const float kMapSizedMax = 150.0f;
+
+    bool MapSizedMesh(const IndexType* indices, uint32_t numFaces, const uint8_t* posBase, uint32_t posStride)
+    {
+        float lo[3] = { 1e30f, 1e30f, 1e30f }, hi[3] = { -1e30f, -1e30f, -1e30f };
+        for (uint32_t i = 0; i < numFaces * 3; ++i)
+        {
+            const float* p = (const float*)(posBase + uint32_t(indices[i]) * posStride);
+            for (uint32_t k = 0; k < 3; ++k)
+            {
+                lo[k] = (p[k] < lo[k]) ? p[k] : lo[k];
+                hi[k] = (p[k] > hi[k]) ? p[k] : hi[k];
+            }
+        }
+        float r2 = 0.0f;
+        for (uint32_t k = 0; k < 3; ++k)
+        {
+            const float h = 0.5f * (hi[k] - lo[k]);
+            r2 += h * h;
+        }
+        return r2 > kMapSizedMin * kMapSizedMin && r2 < kMapSizedMax * kMapSizedMax;
+    }
+
     struct MeshListPart
     {
         void* mList;
@@ -1943,7 +1972,58 @@ void* CreateMeshDisplayList(StaticMesh* staticMesh, bool useColor, uint32_t& out
 
     // position, normal, colour, two texture coordinates (16-bit indices each); compact: position, colour
     const uint32_t elemSize = compact ? (2 + 2) : useColor ? (2 + 2 + 2 + 2 + 2) : (2 + 2 + 2 + 2);
-    const uint32_t numLists = (numFaces + kBatchFaces - 1) / kBatchFaces;
+
+    // The batches: runs of kBatchFaces faces in the mesh's order -- or, a map-sized mesh's (MapSizedMesh), its faces
+    // regrouped by the kCellSize square (x, z) each one's middle is in, each square its own batches (the mesh's order
+    // kept within it). The same triangles, only sent in another order. Each batch is then one patch of ground, with its
+    // own sphere, so the projected shadows' receivers draw only the patches under a shadow (GFX_DrawProjectedShadow
+    // Receivers) instead of the whole piece again for every shadow.
+    std::vector<IndexType> cellIdx;
+    std::vector<uint32_t> batchFirst, batchFaces;          // (into cellIdx's faces, or the mesh's own)
+    if (posBase != nullptr && MapSizedMesh(indices, numFaces, posBase, posStride))
+    {
+        std::vector<uint64_t> keyed(numFaces);             // cell << 32 | face: sorted, the mesh's order within a cell
+        for (uint32_t f = 0; f < numFaces; ++f)
+        {
+            float cx = 0.0f, cz = 0.0f;
+            for (uint32_t k = 0; k < 3; ++k)
+            {
+                const float* p = (const float*)(posBase + uint32_t(indices[f * 3 + k]) * posStride);
+                cx += p[0];
+                cz += p[2];
+            }
+            const int32_t ix = int32_t(floorf(cx / (3.0f * kCellSize))) + 0x8000;
+            const int32_t iz = int32_t(floorf(cz / (3.0f * kCellSize))) + 0x8000;
+            keyed[f] = (uint64_t(uint32_t(ix & 0xffff) << 16 | uint32_t(iz & 0xffff)) << 32) | f;
+        }
+        std::sort(keyed.begin(), keyed.end());
+        cellIdx.resize(size_t(numFaces) * 3);
+        for (uint32_t i = 0; i < numFaces; ++i)
+        {
+            const uint32_t f = uint32_t(keyed[i] & 0xffffffffu);
+            const bool newCell = (i == 0) || (keyed[i] >> 32) != (keyed[i - 1] >> 32);
+            if (newCell || batchFaces.back() == kBatchFaces)
+            {
+                batchFirst.push_back(i);
+                batchFaces.push_back(0);
+            }
+            ++batchFaces.back();
+            for (uint32_t k = 0; k < 3; ++k)
+            {
+                cellIdx[i * 3 + k] = indices[f * 3 + k];
+            }
+        }
+    }
+    else
+    {
+        for (uint32_t first = 0; first < numFaces; first += kBatchFaces)
+        {
+            batchFirst.push_back(first);
+            batchFaces.push_back((numFaces - first < kBatchFaces) ? (numFaces - first) : kBatchFaces);
+        }
+    }
+    const IndexType* batchIdx = cellIdx.empty() ? indices : cellIdx.data();
+    const uint32_t numLists = uint32_t(batchFirst.size());
     MeshLists* lists = (MeshLists*)malloc(sizeof(MeshLists) + (numLists - 1) * sizeof(MeshListPart));
     if (lists == nullptr)
     {
@@ -1973,9 +2053,8 @@ void* CreateMeshDisplayList(StaticMesh* staticMesh, bool useColor, uint32_t& out
 
     for (uint32_t part = 0; part < numLists; ++part)
     {
-        const uint32_t firstFace = part * kBatchFaces;
-        const uint32_t faces = (numFaces - firstFace < kBatchFaces) ? (numFaces - firstFace) : kBatchFaces;
-        const IndexType* faceIdx = indices + firstFace * 3;
+        const uint32_t faces = batchFaces[part];
+        const IndexType* faceIdx = batchIdx + batchFirst[part] * 3;
         MeshListPart& out = lists->mParts[part];
 
         // the batch's bounding sphere: the middle of its box, out to the farthest corner
@@ -2080,6 +2159,28 @@ void GxMeshListsNoCull(void* displayList)
     {
         lists->mParts[i].mRadius = 1e30f;
     }
+}
+
+uint32_t GxMeshListCount(void* displayList, uint32_t size)
+{
+    MeshLists* lists = (MeshLists*)displayList;
+    return (lists == nullptr || size == 0) ? 0 : lists->mCount;
+}
+
+void GxMeshListSphere(void* displayList, uint32_t i, float center[3], float& radius)
+{
+    const MeshListPart& part = ((MeshLists*)displayList)->mParts[i];
+    center[0] = part.mCenter[0];
+    center[1] = part.mCenter[1];
+    center[2] = part.mCenter[2];
+    radius = part.mRadius;
+}
+
+void GxCallMeshListPart(void* displayList, uint32_t i)
+{
+    const MeshListPart& part = ((MeshLists*)displayList)->mParts[i];
+    GX_CallDispList(part.mList, part.mSize);
+    GxCountDraw(part.mVerts, part.mTris);
 }
 
 void DestroyMeshDisplayList(void* displayList)
