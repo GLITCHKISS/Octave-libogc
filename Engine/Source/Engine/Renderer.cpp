@@ -1846,6 +1846,9 @@ void Renderer::Render(World* world, int32_t screenIndex)
                     }
                     if (!shadowCasters.empty())
                     {
+                        // (the draw's parts each timed too, inside Render: DrawShadow, DrawOpaque, DrawRecv, DrawTrans,
+                        //  DrawUi -- the CPU's time in each, any wait on a full GPU FIFO included)
+                        SCOPED_FRAME_STAT("DrawShadow");
                         GFX_RenderProjectedShadowMap(shadowCasters);
                     }
 
@@ -1861,16 +1864,20 @@ void Renderer::Render(World* world, int32_t screenIndex)
                     {
                         GFX_EnableMaterials(true);
 
-                        GFX_SetPipelineState(PipelineConfig::Forward);
-                        RenderDraws(mOpaqueDraws);
-                        RenderDraws(mSimpleShadowDraws);
-                        // Reset state that was altered by shadow mesh draws.
-                        GFX_SetPipelineState(PipelineConfig::Forward);
-                        RenderDraws(mPostShadowOpaqueDraws);
+                        {
+                            SCOPED_FRAME_STAT("DrawOpaque");
+                            GFX_SetPipelineState(PipelineConfig::Forward);
+                            RenderDraws(mOpaqueDraws);
+                            RenderDraws(mSimpleShadowDraws);
+                            // Reset state that was altered by shadow mesh draws.
+                            GFX_SetPipelineState(PipelineConfig::Forward);
+                            RenderDraws(mPostShadowOpaqueDraws);
+                        }
 
                         // The casters' shadow texture laid straight down onto the receivers under them.
                         if (!shadowCasters.empty() && !shadowReceivers.empty())
                         {
+                            SCOPED_FRAME_STAT("DrawRecv");
                             GFX_DrawProjectedShadowReceivers(shadowReceivers);
                         }
 
@@ -1885,7 +1892,10 @@ void Renderer::Render(World* world, int32_t screenIndex)
                             }
                         }
 
-                        RenderDraws(mTranslucentDraws);
+                        {
+                            SCOPED_FRAME_STAT("DrawTrans");
+                            RenderDraws(mTranslucentDraws);
+                        }
 
                         RenderDebugDraws(mDebugDraws);
 
@@ -1940,7 +1950,10 @@ void Renderer::Render(World* world, int32_t screenIndex)
             // ******************
             GFX_SetViewport(viewportX, viewportY, viewportWidth, viewportHeight);
             GFX_BeginRenderPass(RenderPassId::Ui);
-            RenderDraws(mWidgetDraws);
+            {
+                SCOPED_FRAME_STAT("DrawUi");
+                RenderDraws(mWidgetDraws);
+            }
             GFX_EndRenderPass();
         }
 

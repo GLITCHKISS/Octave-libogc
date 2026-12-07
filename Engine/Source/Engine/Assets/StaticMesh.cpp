@@ -1116,6 +1116,8 @@ bool StaticMesh::UpdateVertexResource()
     {
         return false;                           // (the GPU reads arrays of its own, made at load)
     }
+    GxMeshListsNoCull(resource->mColorDisplayList);   // (the vertices moved: the batches' spheres no longer hold)
+    GxMeshListsNoCull(resource->mDisplayList);
     DCFlushRange(mVertices, mNumVertices * GetVertexSize());
     GX_InvVtxCache();
 #else

@@ -123,14 +123,16 @@ void DestroyMeshDisplayList(void* displayList);
 uint32_t GxMeshListCount(void* displayList, uint32_t size);
 void GxMeshListSphere(void* displayList, uint32_t i, float center[3], float& radius);
 void GxCallMeshListPart(void* displayList, uint32_t i);
+// Whether a batch may be on screen, its sphere through `modelView` against the camera's view (GxSetCullFrustum): true
+// whenever culling is off.
+bool GxMeshListPartInView(void* displayList, uint32_t i, const Mtx modelView);
 
-// BATCH CULLING -- written and tested (Dolphin, 2026-09-24) but NOT HOOKED UP: nothing calls it.
-// A mesh's display lists are batches with bounding spheres; this draws only the batches in view.
-// To use it: call GxSetCullFrustum in GFX_BeginFrame with the camera's projection (tangents
-// 1 / P[0][0] and 1 / P[1][1], near and far), and CallMeshDisplayListCulled in place of
-// CallMeshDisplayList in GFX_DrawStaticMeshComp with the model-view matrix (before it is turned
-// into the normal matrix). One game left out only ~8% of its batches: its camera looks
-// along its course, so nearly all of it is in view.
+// BATCH CULLING: a mesh's display lists are batches with bounding spheres; this draws only the
+// batches in view. GFX_BeginView sets the frustum from the camera's projection (GxSetCullFrustum),
+// GFX_DrawStaticMeshComp and the projected shadows' receivers call it. A batch wholly off screen
+// would have been clipped whole by the GPU after transforming it: the picture is the same. A mesh
+// whose vertices move has GxMeshListsNoCull (its batches never left out). A map-sized mesh's
+// batches are patches of ground (CreateMeshDisplayList), so the ground out of view is left out.
 void CallMeshDisplayListCulled(void* displayList, uint32_t size, const Mtx modelView);
 void GxSetCullFrustum(bool enabled, float tanHalfX, float tanHalfY, float nearZ, float farZ);
 // For a mesh whose vertices move after its lists are built: its batches are never left out.

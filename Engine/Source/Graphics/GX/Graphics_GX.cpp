@@ -87,6 +87,9 @@ namespace
     // What the display lists sent, this log period.
     uint64_t sDlVerts = 0, sDlTris = 0;
     uint32_t sDlBatches = 0, sDlFrames = 0;
+    // How often the GP FIFO was over its high watermark as a display list went in (fifoHi, % of them): there libogc
+    // holds the CPU till the GPU has caught up -- the frame waiting on the GPU, not the CPU's own work.
+    uint32_t sFifoChecks = 0, sFifoHi = 0;
 
     // GP clocks per millisecond: 162 MHz on the GameCube, 243 MHz on the Wii.
 #if PLATFORM_GAMECUBE
@@ -136,6 +139,7 @@ namespace
             }
             sDlVerts = sDlTris = 0;
             sDlBatches = sDlFrames = 0;
+            sFifoChecks = sFifoHi = 0;
             sGpMetric = (sGpMetric + 1) % kNumGpMetrics;
             sGpPeriodStartUs = SYS_GetTimeMicroseconds();
             return;
@@ -171,11 +175,13 @@ namespace
         if (sDlFrames > 0 && at < int(sizeof(line)) - 80)
         {
             const float n = float(sDlFrames);
-            snprintf(line + at, sizeof(line) - at, " dlVerts=%.1fK dlTris=%.1fK batches=%.0f",
-                     sDlVerts / n / 1000.0f, sDlTris / n / 1000.0f, sDlBatches / n);
+            snprintf(line + at, sizeof(line) - at, " dlVerts=%.1fK dlTris=%.1fK batches=%.0f fifoHi=%.0f%%",
+                     sDlVerts / n / 1000.0f, sDlTris / n / 1000.0f, sDlBatches / n,
+                     sFifoChecks ? 100.0 * sFifoHi / sFifoChecks : 0.0);
         }
         sDlVerts = sDlTris = 0;
         sDlBatches = sDlFrames = 0;
+        sFifoChecks = sFifoHi = 0;
         OctLog("%s", line);
     }
 }
@@ -185,6 +191,10 @@ void GxCountDraw(uint32_t verts, uint32_t tris)
     sDlVerts += verts;
     sDlTris += tris;
     sDlBatches++;
+    u8 overHi = 0, underLow = 0, readIdle = 0, cmdIdle = 0, brkpt = 0;
+    GX_GetGPStatus(&overHi, &underLow, &readIdle, &cmdIdle, &brkpt);
+    sFifoChecks++;
+    sFifoHi += overHi ? 1 : 0;
 }
 #else
 void GxCountDraw(uint32_t, uint32_t) {}
@@ -378,11 +388,20 @@ void GFX_BeginFrame()
         if (camera->GetProjectionMode() == ProjectionMode::ORTHOGRAPHIC)
         {
             GX_LoadProjectionMtx(projection, GX_ORTHOGRAPHIC);
+            GxSetCullFrustum(false, 0.0f, 0.0f, 0.0f, 0.0f);
         }
         else
         {
             GX_LoadProjectionMtx(projection, GX_PERSPECTIVE);
+            // the batches wholly outside this view left out (GxUtils.h): its half-angles' tangents, as the GPU has them
+            const float px = fabsf(projection[0][0]), py = fabsf(projection[1][1]);
+            GxSetCullFrustum(px > 0.0f && py > 0.0f, (px > 0.0f) ? 1.0f / px : 0.0f, (py > 0.0f) ? 1.0f / py : 0.0f,
+                             camera->GetNearZ(), camera->GetFarZ());
         }
+    }
+    else
+    {
+        GxSetCullFrustum(false, 0.0f, 0.0f, 0.0f, 0.0f);
     }
 
     gGxContext.mColorScale = Renderer::Get()->GetColorScale();
@@ -1898,6 +1917,8 @@ void GFX_DrawStaticMeshComp(StaticMesh3D* staticMeshComp, StaticMesh* meshOverri
         c_guMtxConcat(view, model, modelView);
 
         GX_LoadPosMtxImm(modelView, GX_PNMTX0);
+        Mtx cullModelView;                      // (kept: modelView becomes the normal matrix below)
+        memcpy(cullModelView, modelView, sizeof(Mtx));
         if (material->IsRefract())
         {
             GxLoadScreenTexMtx(staticMeshComp->GetRenderTransform());
@@ -1926,11 +1947,11 @@ void GFX_DrawStaticMeshComp(StaticMesh3D* staticMeshComp, StaticMesh* meshOverri
                 meshResource->mColorDisplayList = CreateMeshDisplayList(mesh, true, meshResource->mColorDisplayListSize);
             }
 
-            CallMeshDisplayList(meshResource->mColorDisplayList, meshResource->mColorDisplayListSize);
+            CallMeshDisplayListCulled(meshResource->mColorDisplayList, meshResource->mColorDisplayListSize, cullModelView);
         }
         else
         {
-            CallMeshDisplayList(meshResource->mDisplayList, meshResource->mDisplayListSize);
+            CallMeshDisplayListCulled(meshResource->mDisplayList, meshResource->mDisplayListSize, cullModelView);
         }
 
         if (material->GetVertexColorMode() == VertexColorMode::TextureBlend)
@@ -2776,6 +2797,26 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
     GX_SetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, { 0, 0, 0, 0 });
     gGxContext.mApplyFog = false;
 
+    // Once a frame, not once a group: each receiver's sphere, and -- the first time a group draws it -- its batches'
+    // spheres in the world and whether each is on screen (the same for every group). Kept in arrays that only grow.
+    struct RecvPart
+    {
+        float mX, mY, mZ, mR;
+        bool mInView;
+    };
+    static std::vector<Bounds> sRecvBounds;
+    static std::vector<int32_t> sRecvPartsAt;   // (each receiver's first in sRecvParts; -1: not worked out yet)
+    static std::vector<RecvPart> sRecvParts;
+    const uint32_t numRecv = uint32_t(receivers.size());
+    sRecvBounds.resize(numRecv);
+    sRecvPartsAt.assign(numRecv, -1);
+    sRecvParts.clear();
+    for (uint32_t ri = 0; ri < numRecv; ++ri)
+    {
+        if (receivers[ri]->GetStaticMesh() != nullptr)
+            sRecvBounds[ri] = receivers[ri]->GetBounds();
+    }
+
     bool scissored = false;                     // (the scene's scissor narrowed by a group's pass)
     for (uint32_t gi = 0; gi < sNumProjShadows; ++gi)
     {
@@ -2795,11 +2836,11 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
         // group with none under its box, or none of it on screen, draws nothing.
         float yLow = cut;
         bool anyReceiver = false;
-        for (StaticMesh3D* comp : receivers)
+        for (uint32_t ri = 0; ri < numRecv; ++ri)
         {
-            if (comp->GetStaticMesh() == nullptr)
+            if (receivers[ri]->GetStaticMesh() == nullptr)
                 continue;
-            Bounds b = comp->GetBounds();
+            const Bounds& b = sRecvBounds[ri];
             float dx = b.mCenter.x - ps.mCenter.x, dz = b.mCenter.z - ps.mCenter.z;
             float r = b.mRadius + reach;
             if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop ||
@@ -2824,15 +2865,16 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
 
         GX_LoadTexObj(&ps.mTexObj, GX_TEXMAP0);
 
-        for (StaticMesh3D* comp : receivers)
+        for (uint32_t ri = 0; ri < numRecv; ++ri)
         {
+            StaticMesh3D* comp = receivers[ri];
             StaticMesh* mesh = comp->GetStaticMesh();
             if (mesh == nullptr)
                 continue;
             StaticMeshResource* res = mesh->GetResource();
 
             // only what lies under the box, and not above the casters' top (nor wholly under the range's lowest)
-            Bounds b = comp->GetBounds();
+            const Bounds& b = sRecvBounds[ri];
             float dx = b.mCenter.x - ps.mCenter.x, dz = b.mCenter.z - ps.mCenter.z;
             float r = b.mRadius + reach;
             if (dx * dx + dz * dz > r * r || b.mCenter.y - b.mRadius > ps.mTop ||
@@ -2894,23 +2936,41 @@ void GFX_DrawProjectedShadowReceivers(const std::vector<StaticMesh3D*>& receiver
             // only its batches under the box, by the same test as the receiver's own with each batch's sphere (a
             // map-sized mesh's are patches of ground: CreateMeshDisplayList). One outside it would only have been
             // multiplied by the texture's white border (or the tests' white): the picture is the same.
-            const glm::mat4& rt = comp->GetRenderTransform();
-            const float scale = glm::sqrt(glm::max(glm::max(glm::dot(glm::vec3(rt[0]), glm::vec3(rt[0])),
-                                                            glm::dot(glm::vec3(rt[1]), glm::vec3(rt[1]))),
-                                                   glm::dot(glm::vec3(rt[2]), glm::vec3(rt[2]))));
             const uint32_t parts = GxMeshListCount(list, listSize);
+            if (sRecvPartsAt[ri] < 0)
+            {
+                // its batches' spheres in the world, and whether each may be on screen (modelView: the same for
+                // every group), worked out the first time a group draws it
+                sRecvPartsAt[ri] = int32_t(sRecvParts.size());
+                const glm::mat4& rt = comp->GetRenderTransform();
+                const float scale = glm::sqrt(glm::max(glm::max(glm::dot(glm::vec3(rt[0]), glm::vec3(rt[0])),
+                                                                glm::dot(glm::vec3(rt[1]), glm::vec3(rt[1]))),
+                                                       glm::dot(glm::vec3(rt[2]), glm::vec3(rt[2]))));
+                for (uint32_t pi = 0; pi < parts; ++pi)
+                {
+                    float c[3], pr;
+                    GxMeshListSphere(list, pi, c, pr);
+                    RecvPart part = { 0.0f, 0.0f, 0.0f, 1e30f, GxMeshListPartInView(list, pi, modelView) };
+                    if (pr < 1e29f)
+                    {
+                        const glm::vec4 pc = rt * glm::vec4(c[0], c[1], c[2], 1.0f);
+                        part = { pc.x, pc.y, pc.z, pr * scale, part.mInView };
+                    }
+                    sRecvParts.push_back(part);
+                }
+            }
+            const RecvPart* recvParts = sRecvParts.data() + sRecvPartsAt[ri];
             for (uint32_t pi = 0; pi < parts; ++pi)
             {
-                float c[3], pr;
-                GxMeshListSphere(list, pi, c, pr);
-                if (pr < 1e29f)
+                const RecvPart& part = recvParts[pi];
+                if (!part.mInView)
+                    continue;                   // (wholly off screen: clipped whole after its transform anyway)
+                if (part.mR < 1e29f)
                 {
-                    const glm::vec4 pc = rt * glm::vec4(c[0], c[1], c[2], 1.0f);
-                    const float wr = pr * scale;
-                    const float px = pc.x - ps.mCenter.x, pz = pc.z - ps.mCenter.z;
-                    const float pReach = wr + reach;
-                    if (px * px + pz * pz > pReach * pReach || pc.y - wr > ps.mTop ||
-                        (ps.mHasLow && pc.y + wr < ps.mLow))
+                    const float px = part.mX - ps.mCenter.x, pz = part.mZ - ps.mCenter.z;
+                    const float pReach = part.mR + reach;
+                    if (px * px + pz * pz > pReach * pReach || part.mY - part.mR > ps.mTop ||
+                        (ps.mHasLow && part.mY + part.mR < ps.mLow))
                         continue;
                 }
                 GxCallMeshListPart(list, pi);

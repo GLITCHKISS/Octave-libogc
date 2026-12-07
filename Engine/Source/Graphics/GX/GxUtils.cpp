@@ -43,9 +43,22 @@ void SetupLights()
     gGxContext.mHasSpecLight = false;
 
     // Light0 is reserved for directional light, in the future we might allow multiple dir lights.
-    for (uint32_t i = 0; i < lightArray.size() && i < MAX_LIGHTS_PER_DRAW; ++i)
+    for (uint32_t i = 0; i < lightArray.size() && gGxContext.mSceneNumLights < MAX_LIGHTS_PER_DRAW; ++i)
     {
         const LightData& lightData = lightArray[i];
+
+        // A light that comes out black (its intensity 0 -- a chest's, till it opens) adds nothing to any vertex, but
+        // the transform unit would light every lit vertex of every draw with it all the same: left out, the picture
+        // is the same to the bit. (Six lights a vertex in a scene where two lit anything kept a GameCube at 44 fps.)
+        {
+            glm::vec4 c = lightData.mColor * gGxContext.mInvColorScale * lightData.mIntensity;
+            c = glm::clamp(c, 0.0f, 1.0f);
+            if (uint8_t(c.r * 255.0f) == 0 && uint8_t(c.g * 255.0f) == 0 && uint8_t(c.b * 255.0f) == 0)
+            {
+                continue;
+            }
+        }
+
         GXLightObj gxLight;
 
         glm::vec3 lightPosWS = lightData.mPosition;
@@ -1865,6 +1878,18 @@ namespace
         if ((-y + sTanY * z) * sInvLenY > r) return true;       // bottom
         return false;
     }
+
+    // how much a model-view matrix grows a length: its longest axis
+    float MvScale(const Mtx mv)
+    {
+        float scale2 = 0.0f;
+        for (uint32_t c = 0; c < 3; ++c)
+        {
+            const float l2 = mv[0][c] * mv[0][c] + mv[1][c] * mv[1][c] + mv[2][c] * mv[2][c];
+            scale2 = (l2 > scale2) ? l2 : scale2;
+        }
+        return sqrtf(scale2);
+    }
 }
 
 GxStrips GxStripFaces(const IndexType* faceIdx, uint32_t faces)
@@ -1921,15 +1946,7 @@ void CallMeshDisplayListCulled(void* displayList, uint32_t size, const Mtx model
         return;
     }
 
-    // how much the model-view matrix grows a length: its longest axis
-    float scale2 = 0.0f;
-    for (uint32_t c = 0; c < 3; ++c)
-    {
-        const float l2 = modelView[0][c] * modelView[0][c] + modelView[1][c] * modelView[1][c] + modelView[2][c] * modelView[2][c];
-        scale2 = (l2 > scale2) ? l2 : scale2;
-    }
-    const float scale = sqrtf(scale2);
-
+    const float scale = MvScale(modelView);
     for (uint32_t i = 0; i < lists->mCount; ++i)
     {
         const MeshListPart& part = lists->mParts[i];
@@ -2174,6 +2191,11 @@ void GxMeshListSphere(void* displayList, uint32_t i, float center[3], float& rad
     center[1] = part.mCenter[1];
     center[2] = part.mCenter[2];
     radius = part.mRadius;
+}
+
+bool GxMeshListPartInView(void* displayList, uint32_t i, const Mtx modelView)
+{
+    return !sCullEnabled || !SphereOffscreen(((MeshLists*)displayList)->mParts[i], modelView, MvScale(modelView));
 }
 
 void GxCallMeshListPart(void* displayList, uint32_t i)
