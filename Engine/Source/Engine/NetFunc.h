@@ -66,18 +66,5 @@ struct NetFunc
     NetFunc(NetFuncType type, const char* name, NetFunc8FP fp, bool reliable = false);
 };
 
-//struct ScriptNetFunc
-//{
-//    uint16_t mIndex = 0;
-//    NetFuncType mType = NetFuncType::Count;
-//    bool mReliable = false;
-//    //uint8_t mNumParams = 0;
-//    std::string mName;
-//
-//    ScriptNetFunc() {}
-//};
-
-typedef NetFunc ScriptNetFunc;
-
 bool ShouldExecuteNetFunc(NetFuncType type, Node* node);
 bool ShouldSendNetFunc(NetFuncType type, Node* node);

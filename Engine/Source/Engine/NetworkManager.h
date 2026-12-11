@@ -3,7 +3,6 @@
 #include "EngineTypes.h"
 #include "NetMsg.h"
 #include "NetFunc.h"
-#include "ScriptFunc.h"
 #include "Nodes/Node.h"
 
 #include "Network/Network.h"
@@ -19,7 +18,6 @@
 #endif
 
 class Node;
-class Script;
 
 bool NetIsClient();
 bool NetIsServer();
@@ -90,7 +88,6 @@ public:
     void SendReplicateMsg(NetMsgReplicate& repMsg, uint32_t& numVars, NetHostId hostId);
     void SendInvokeMsg(NetMsgInvoke& msg, Node* node, NetFunc* func, uint32_t numParams, const Datum** params);
     void SendInvokeMsg(Node* node, NetFunc* func, uint32_t numParams, const Datum** params);
-    void SendInvokeScriptMsg(Script* script, ScriptNetFunc* func, uint32_t numParams, const Datum** params);
     void SendSpawnMessage(Node* node, NetClient* client);
     void SendDestroyMessage(Node* node, NetClient* client);
 
@@ -145,17 +142,12 @@ public:
         uint8_t numPlayers);
 
     // Callback Setters
-    void SetConnectCallback(NetCallbackConnectFP cb) { mConnectCallback.mFuncPointer = cb; }
-    void SetAcceptCallback(NetCallbackAcceptFP cb) { mAcceptCallback.mFuncPointer = cb; }
-    void SetRejectCallback(NetCallbackRejectFP cb) { mRejectCallback.mFuncPointer = cb; }
-    void SetDisconnectCallback(NetCallbackDisconnectFP cb) { mDisconnectCallback.mFuncPointer = cb; }
-    void SetKickCallback(NetCallbackKickFP cb) { mKickCallback.mFuncPointer = cb; }
+    void SetConnectCallback(NetCallbackConnectFP cb) { mConnectCallback = cb; }
+    void SetAcceptCallback(NetCallbackAcceptFP cb) { mAcceptCallback = cb; }
+    void SetRejectCallback(NetCallbackRejectFP cb) { mRejectCallback = cb; }
+    void SetDisconnectCallback(NetCallbackDisconnectFP cb) { mDisconnectCallback = cb; }
+    void SetKickCallback(NetCallbackKickFP cb) { mKickCallback = cb; }
 
-    void SetScriptConnectCallback(const ScriptFunc& func) { mConnectCallback.mScriptFunc = func; }
-    void SetScriptAcceptCallback(const ScriptFunc& func) { mAcceptCallback.mScriptFunc = func; }
-    void SetScriptRejectCallback(const ScriptFunc& func) { mRejectCallback.mScriptFunc = func; }
-    void SetScriptDisconnectCallback(const ScriptFunc& func) { mDisconnectCallback.mScriptFunc = func; }
-    void SetScriptKickCallback(const ScriptFunc& func) { mKickCallback.mScriptFunc = func; }
 
 private:
 
@@ -218,9 +210,9 @@ private:
     bool mEnableReliableReplication = false;
     bool mEnableIncrementalReplication = true;
 
-    ScriptableFP<NetCallbackConnectFP> mConnectCallback;
-    ScriptableFP<NetCallbackAcceptFP> mAcceptCallback;
-    ScriptableFP<NetCallbackRejectFP> mRejectCallback;
-    ScriptableFP<NetCallbackDisconnectFP> mDisconnectCallback;
-    ScriptableFP<NetCallbackKickFP> mKickCallback;
+    NetCallbackConnectFP mConnectCallback = nullptr;
+    NetCallbackAcceptFP mAcceptCallback = nullptr;
+    NetCallbackRejectFP mRejectCallback = nullptr;
+    NetCallbackDisconnectFP mDisconnectCallback = nullptr;
+    NetCallbackKickFP mKickCallback = nullptr;
 };

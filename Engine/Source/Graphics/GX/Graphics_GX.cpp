@@ -417,59 +417,6 @@ void GFX_BeginFrame()
     }
 }
 
-#if LUA_ENABLED
-// Lua's garbage collector stepped in the frame's idle time -- while the CPU would only wait for the retrace that shows
-// the last frame -- so less of its work falls in the middle of a frame (on the GameCube, scripts' garbage caught
-// up with in 60-80 ms steps). Small steps, each only while the video beam is far enough from the end of its field
-// (the retrace) that one can't delay the copy; and, whatever the idle time, a heap grown past half again its size
-// after the last full cycle steps on a few anyway. The automatic collector's pause is raised at the state's creation
-// (Engine.cpp) so it rarely starts a cycle itself mid-frame.
-// Each step ADDS to the collector's debt (lua_gc's STEP with a size): Lua 5.3's "small step" (a size of 0) sets the
-// debt instead -- every frame it wiped what the frame had allocated, so the automatic collector never started a
-// cycle, the idle steps (few, a full frame) fell behind the garbage, and the heap grew till an allocation failed and
-// Lua collected in full in an emergency (a level's 0.5 KB a frame: ~770 KB to 1.43 MB and 10 KB of memory left, every
-// 24 s).
-static int sGcBaseKB = 0;                  // (the heap just after the last full cycle)
-static const float kGcIdleMarginUs = 2000.0f;
-static const uint32_t kGcIdleMaxSteps = 64;
-static const int kGcIdleStepKB = 1;        // (each idle step's debt: with the step multiplier, its work)
-static const int kGcCatchUpStepKB = 16;
-
-static void LuaGcIdle(bool idle)
-{
-    lua_State* L = GetLua();
-    if (L == nullptr)
-        return;
-    if (idle)
-    {
-        const bool pal = (VIDEO_GetCurrentTvMode() == VI_PAL);
-        const float lines = pal ? 312.5f : 262.5f;              // (a field's lines)
-        const float usPerLine = (pal ? 20000.0f : 16683.0f) / lines;
-        for (uint32_t n = 0; n < kGcIdleMaxSteps; ++n)
-        {
-            if (OctRetraceCount() != sFlipRetrace)
-                break;                                     // (the retrace came: no more idle)
-            const float leftUs = (lines - float(VIDEO_GetCurrentLine())) * usPerLine;
-            if (leftUs < kGcIdleMarginUs)
-                break;
-            if (lua_gc(L, LUA_GCSTEP, kGcIdleStepKB))
-                sGcBaseKB = lua_gc(L, LUA_GCCOUNT, 0);       // (a cycle finished: the live heap)
-        }
-    }
-    if (sGcBaseKB > 0 && lua_gc(L, LUA_GCCOUNT, 0) > sGcBaseKB + sGcBaseKB / 2)
-    {
-        for (uint32_t n = 0; n < 4; ++n)
-        {
-            if (lua_gc(L, LUA_GCSTEP, kGcCatchUpStepKB))
-            {
-                sGcBaseKB = lua_gc(L, LUA_GCCOUNT, 0);
-                break;
-            }
-        }
-    }
-}
-#endif
-
 void GFX_EndFrame()
 {
     glm::vec4 clearColor = Renderer::Get()->GetClearColor();
@@ -490,12 +437,6 @@ void GFX_EndFrame()
     // This frame is copied into the framebuffer the last one replaced on screen: wait until it
     // really has (a retrace since it was handed over), or the copy would tear what is showing.
     // This is also what holds the game to one frame a retrace at most.
-#if LUA_ENABLED
-    {
-        SCOPED_FRAME_STAT("GcIdle");
-        LuaGcIdle(sFlipPending);
-    }
-#endif
     if (sFlipPending)
     {
         SCOPED_FRAME_STAT("RetraceWait");

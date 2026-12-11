@@ -12,8 +12,10 @@
 #include "Maths.h"
 #include "NetDatum.h"
 #include "NetFunc.h"
-#include "ScriptUtils.h"
-#include "ScriptAutoReg.h"
+#include "Utilities.h"
+#include "AssetManager.h"
+#include "Engine.h"
+#include "Log.h"
 #include "Signals.h"
 #include "Assets/StaticMesh.h"
 
@@ -25,18 +27,15 @@
 class Node;
 class Scene;
 class World;
-class Script;
 
 #define DECLARE_NODE(Class, Parent) \
         DECLARE_FACTORY(Class, Node); \
         DECLARE_OBJECT(Class, Parent); \
-        DECLARE_SCRIPT_LINK(Class, Parent, Node) \
         typedef Parent Super;
 
 #define DEFINE_NODE(Class, Parent) \
         DEFINE_FACTORY(Class, Node); \
-        DEFINE_OBJECT(Class); \
-        DEFINE_SCRIPT_LINK(Class, Parent, Node);
+        DEFINE_OBJECT(Class);
 
 typedef std::unordered_map<std::string, NetFunc> NetFuncMap;
 
@@ -69,7 +68,6 @@ public:
     DECLARE_FACTORY_MANAGER(Node);
     DECLARE_FACTORY(Node, Node);
     DECLARE_OBJECT(Node, Object);
-    DECLARE_SCRIPT_LINK_BASE(Node);
 
     static NodePtr Construct(const std::string& name);
     static NodePtr Construct(TypeId typeId);
@@ -121,7 +119,6 @@ public:
 
     void EmitSignal(const std::string& name, const std::vector<Datum>& args);
     void ConnectSignal(const std::string& name, Node* listener, SignalHandlerFP func);
-    void ConnectSignal(const std::string& name, Node* listener, const ScriptFunc& func);
     void DisconnectSignal(const std::string& name, Node* listener);
 
     void RenderShadow();
@@ -220,9 +217,6 @@ public:
     void SetDefault(bool isDefault);
     bool IsDefault() const;
 
-    void SetUserdataCreated(bool created);
-    bool IsUserdataCreated() const;
-
     virtual const char* GetTypeName() const;
     virtual DrawData GetDrawData();
 
@@ -271,9 +265,6 @@ public:
     bool IsLateTickEnabled() const;
     void EnableLateTick(bool enable);
 
-    Script* GetScript();
-    void SetScriptFile(const std::string& fileName);
-
     bool DoChildrenHaveUniqueNames() const;
     void BreakSceneLink();
     bool IsSceneLinked(bool ignoreInPie = true) const;
@@ -283,12 +274,6 @@ public:
     bool HasAuthority() const;
     bool IsOwned() const;
     bool IsLocallyControlled() const;
-
-    Datum GetField(const std::string& key);
-    void SetField(const std::string& name, const Datum& value);
-    Datum GetField(int32_t key);
-    void SetField(int32_t key, const Datum& value);
-    Datum CallFunction(const std::string& name, const std::vector<Datum>& args = {});
 
     NetFunc* FindNetFunc(const char* name);
     NetFunc* FindNetFunc(uint16_t index);
@@ -448,14 +433,12 @@ protected:
     std::vector<NodePtr> mChildren;
     std::unordered_map<std::string, Node*> mChildNameMap;
     std::unordered_map<std::string, Signal> mSignalMap;
-    std::string mScriptFile;
     uint32_t mLastTickedFrame = 0;
     bool mActive = true;
     bool mVisible = true;
     bool mTransient = false;
     bool mPersistent = false;
     bool mDefault = false;
-    bool mUserdataCreated = false;
     bool mHasStarted = false;
     bool mHasAwoken = false;
     bool mDestroyed = false;
@@ -479,19 +462,13 @@ protected:
     bool mForceReplicate = false;
     bool mAlwaysRelevant = true;
 
-    Script* mScript = nullptr;
     //NodeNetData* mNetData = nullptr;
 
 #if EDITOR
 public:
-    // TODO-NODE: Either remove mExposeVariable, or make sure it works with Scenes.
-    // Could consider moving this up to Node if it would be useful from avoiding FindChild() calls in Start().
-    bool ShouldExposeVariable() const;
-    void SetExposeVariable(bool expose);
     bool AreAllChildrenHiddenInTree() const;
 
     uint32_t mHitCheckId = 0;
-    bool mExposeVariable = false;
     bool mHiddenInTree = false;
 #endif
 };

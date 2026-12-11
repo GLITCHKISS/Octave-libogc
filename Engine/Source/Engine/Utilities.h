@@ -76,14 +76,6 @@ void AddDebugDraw(
     float life = 0.0f,
     Material* material = nullptr);
 
-#if LUA_ENABLED
-void CreateTableLua(lua_State* L, const Datum& datum);
-void CreateTableCpp(lua_State* L, int tableIdx, Datum& datum);
-void LuaPushDatum(lua_State* L, const Datum& arg);
-Datum LuaObjectToDatum(lua_State* L, int idx);
-void LuaObjectToDatum(lua_State* L, int idx, Datum& datum);
-#endif
-
 glm::vec3 EnforceEulerRange(const glm::vec3& eulerAngles);
 
 inline glm::vec3 BulletToGlm(const btVector3& vector3)

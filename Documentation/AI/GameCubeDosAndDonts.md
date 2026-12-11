@@ -168,7 +168,7 @@ looks the same on the TV.
   right-hand piece placed from the left edge would drift inward.
 - Widgets stretched across their parent still span it. Text keeps its size.
   The engine's own overlays (console, stats, splash) aren't touched.
-- `Renderer.GetUiWidthScale()` returns the factor, for 2D placed some other way.
+- `GetEngineState()->mUiWidthScale` is the factor, for 2D placed some other way.
 - Check on a console or Dolphin screenshot that a round icon measures as wide
   as it is tall. A guessed 1/1.1 once left a HUD 11% too wide.
 - Art under about 40 px doesn't show the squeeze.
@@ -199,31 +199,12 @@ late in a session when no piece that big is left. **Do** use a `std::deque`
 (it grows in small pieces and never moves its elements), or reserve the
 vector's final size at boot.
 
-**Don't** let a Lua table grow for the whole of a session either. Lua keeps a
-table's slots in one block and doubles it when it fills: past 8192 slots that
-is 128 KB in one piece, plus the old 64 KB during the copy. A long run kept its
-track, a table per frame, in one table for the whole run. At the fourth zone
-the heap had 2.5 MB free and no 128 KB piece, so the zone could not be joined.
-It was built again and failed again every 1.7 s until the run ran off the end
-of its track. **Do** take out what is passed and move the rest down
-(`table.move`, then `nil` the tail) so the table stays a fixed size.
-
-**Do** keep Lua's collector close behind a script that makes a lot of garbage:
-`collectgarbage("setpause", 110)` and `collectgarbage("setstepmul", 1000)`.
-At a stepmul of 400, Lua's heap rose a megabyte above what was live (2.8 to
-4 MB) each time a zone was built. At the top of each rise, the engine's own
-allocations failed.
-
 **Do** reserve blocks, not only pin them, for anything streamed in and out at
-one size: `System.PinBlocks(size, count, true)` takes them at boot, while the
+one size: `BigBlockCacheReserve(size, count)` (System.h) takes them at boot, while the
 heap is in one piece. Pinned only, a change of sky still had to find blocks in
 the heap, and late in a run it found none. **Do** pin the size the allocation
 really asks for: a 64 KB texture's block is 65,600 bytes with its header. A pin
 of 65,536 reserves blocks too small for it.
-
-**Do** release asset handles (`Asset:Release`) when a script replaces a whole
-set of them. A dropped table's handles keep their assets loaded until Lua's
-collector gets round to them, which on a busy heap can be many seconds.
 
 **Don't** leave dead objects waiting for a cleanup that runs every N new ones.
 Until it runs, up to N of them per owner are still using memory: a sweep every
@@ -367,10 +348,10 @@ default) uploads libogc's stock mixer, byte for byte, and decodes the same
 sounds on the CPU.
 
 **Do** stop music on a beat with a scheduled duration, not a game timer: a
-game-timer stop lands on libasnd's ~21 ms mix blocks. `Audio.PlaySound2D(sound,
+game-timer stop lands on libasnd's ~21 ms mix blocks. `AudioManager::PlaySound2D(sound,
 volume, pitch, 0, true, 0, seconds)` (the last argument, `stopAfter`) has the
 voice itself end on that sample, looping till then. Measured on hardware, a
-looping track stopped from a 10.07 s Lua timer at the end of a bar had mixed
+looping track stopped from a 10.07 s game timer at the end of a bar had mixed
 10.069 s of itself, and sometimes the next beat's first ~20 ms got through.
 With the duration, Dolphin's dump ends on the bar's last sample on every voice
 path (ARAM PCM, DSP-ADPCM, disc streams). A loop shorter than about three mix
@@ -541,14 +522,11 @@ usually names the cause. Guessing cost many round trips on earlier bugs.
 **Do** reproduce game-logic bugs on the PC build first. Only code that is
 GameCube-specific needs the console.
 
-**Do** look for `LUA ALLOC FAILED` and `C++ ALLOC FAILED` in the log when a
-game runs out of memory. Lua's own "not enough memory" names no line, and a
-failed `operator new` used to end the program without a word. The engine now
-logs both (`OctLuaAlloc` and `OctNewFailed` in `Engine.cpp`):
-- the size asked for;
+**Do** look for `C++ ALLOC FAILED` in the log when a game runs out of memory.
+A failed `operator new` used to end the program without a word. The engine now
+logs it (`OctNewFailed` in `Engine.cpp`):
 - what the heap had free, and in how many holes;
-- for Lua, the script lines that asked;
-- for C++, the addresses that asked (name them with `powerpc-eabi-addr2line`).
+- the addresses that asked (name them with `powerpc-eabi-addr2line`).
 
 A big request failing with megabytes free means the heap is in pieces. A
 failure that repeats at a steady beat means something is retrying: in one game
@@ -628,7 +606,7 @@ addresses that only that build can name.
 **Do** consider `FixedTickRate=60` in Config.ini (off by default). Variable
 `deltaTime` makes a game's outcome depend on frame times: a hitch is one long
 step, and a body can tunnel through a wall or rubber-band back. With a fixed
-rate, scripts, nodes, timers and physics always get 1/60, as many ticks a frame
+rate, game code, nodes, timers and physics always get 1/60, as many ticks a frame
 as the time passed calls for (a tick 2 ms early allowed for vsync jitter, the
 time itself never rounded, at most 4 a frame, a press seen by a frame's first
 tick only): the same inputs give the same game. On
@@ -640,8 +618,5 @@ hardware at 60 it ran one tick a frame, as before.
   up the solver with throwaway bodies, never ones the game will use.
 - On the GameCube, the `Text` widget drew with a null texture and crashed. A
   game that needs text on the console draws its own bitmap font.
-- Lua on the console: errors don't reach the Dolphin log (show them on screen),
-  a syntax error silently falls back to other scripts, and
-  `Set-Content -Encoding utf8` adds a BOM that the engine's Lua rejects.
 - libogc's `CARD_Write` with more than one sector writes only the first and
   still returns success: write one sector at a time.

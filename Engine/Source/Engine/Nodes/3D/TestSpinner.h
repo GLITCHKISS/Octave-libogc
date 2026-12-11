@@ -6,7 +6,6 @@
 class StaticMesh3D;
 class PointLight3D;
 class Node3D;
-class ScriptComponent;
 class Texture;
 class StaticMesh;
 

@@ -10,7 +10,7 @@ indirect texturing, alpha compare, blend and Z mode.
 - Only the GameCube uses it. The editor (Vulkan) draws the material by its own
   settings, as before, so give those a sensible look too.
 - There is no editing UI. A tool writes the block into the asset; the editor
-  keeps it when it saves the material again. Lua: `MaterialLite:HasGxProgram()`.
+  keeps it when it saves the material again. `MaterialLite::HasGxProgram()`.
 - Code: `Engine/Source/Engine/Assets/GxProgram.h` (the structs and the texture
   matrix), `MaterialLite.cpp` (the stream), `Graphics/GX/GxUtils.cpp`
   (`BindGxProgram`).
@@ -91,7 +91,7 @@ set at runtime) makes texture map 0 the frame copy: see below.
   and swap table 0 that every other TEV setup takes as it finds them.
 - **Fading or tinting it**: channel 0's material colour (`COLOR0A0`) is
   multiplied by the material's own colour and opacity (`MaterialLite:SetColor`,
-  `SetOpacity`), white and 1 unless a script changes them. A program that
+  `SetOpacity`), white and 1 unless the game changes them. A program that
   takes its alpha from `RASA` can be faded per material that way.
 - **The frame copy**: a texgen with matrix byte 3 is the pixel's own place on
   the screen (the position through `GX_TEXMTX9`, projected), and with

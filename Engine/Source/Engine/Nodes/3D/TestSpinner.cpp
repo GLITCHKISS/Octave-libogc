@@ -73,8 +73,6 @@ void TestSpinner::Create()
         }
     }
 
-    //SetScriptFile("Engine/Scripts/Test.lua");
-
     // Test actor only exists in the EDITOR builds. Don't allow saving it to a level.
     SetTransient(true);
 }

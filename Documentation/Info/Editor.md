@@ -19,7 +19,6 @@ These global hotkeys can be activated no matter where the mouse cursor is locate
 - `Ctrl + I` Import asset
 - `Ctrl + Shift + Z` Redo action
 - `Ctrl + Z` Undo action
-- `Alt + R` or `Ctrl + R` Reload all scripts (Note: If not working, this hotkey may conflict with AMD/Nvidia overlays.)
 - `Ctrl + 1` Switch to "Scene" editor mode
 - `Ctrl + 2` Switch to "2D" editor mode
 - `Ctrl + 3` Switch to "3D" editor mode
@@ -139,5 +138,4 @@ When building in headless mode, the following steps are performed:
 1. **Asset Cooking** - All assets are converted to platform-specific formats (.oct files) and saved to a `Packaged/` directory
 2. **Asset Registry** - An `AssetRegistry.txt` is generated listing all packaged assets
 3. **Asset Embedding** - When using the `embedded` flag, assets are compiled into C++ source files (`EmbeddedAssets.h` and `EmbeddedAssets.cpp`)
-4. **Script Processing** - Lua scripts are either embedded as C++ code or copied to the output directory
-5. **Game Compilation** - The DOL is compiled with devkitPPC (`Makefile_GCN`) and wrapped in a disc image
+4. **Game Compilation** - The DOL is compiled with devkitPPC (`Makefile_GCN`) and wrapped in a disc image

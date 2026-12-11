@@ -133,15 +133,12 @@ public:
 #if EDITOR
     bool MoveAsset(AssetStub* stub, AssetDir* destDir);
 #endif
-    void GatherScriptFilesRecursive(const std::string& dirPath, const std::string& relativePath, std::vector<std::string>& scriptFiles);
-    std::vector<std::string> GetAvailableScriptFiles();
     std::vector<std::string> GetAvailableFontFiles();
     AssetDir* FindProjectDirectory();
     AssetDir* FindProjectRootDirectory();
     AssetDir* FindEngineDirectory();
     AssetDir* GetRootDirectory();
     std::string GetOctaveDirectory();
-    void GatherScriptFiles(const std::string &dir, std::vector<std::string> &outFiles);
     void GatherFontFiles(const std::string& dir, std::vector<std::string>& outFiles);
     AssetStub* FindDefaultScene();
     std::string FindDefaultScenePath();

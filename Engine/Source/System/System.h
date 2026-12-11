@@ -93,6 +93,20 @@ bool SYS_IsFullscreen();
 void SYS_SetWindowRect(int32_t x, int32_t y, int32_t width, int32_t height);
 void SYS_GetWindowRect(int32_t& outX, int32_t& outY, int32_t& outWidth, int32_t& outHeight);
 
+#if PLATFORM_GAMECUBE
+// The GameCube's own (System_Dolphin.cpp, BigBlockCache_Dolphin.cpp, HeapCheck_Dolphin.cpp; Lua's System table had
+// them before). The memory card menu's title, description, icon (RGB5A3 2048 bytes, or iconFrames frames of CI8
+// with their palette) and banner (CI8 + palette, or null) for saves written after; whether a save of dataBytes
+// fits slot A's card. Freed blocks of one size kept for reuse (count of them; Reserve takes them now, while the
+// heap is in one piece), and the bytes so kept. The heap and the GPU's region walked and checked: true if sound.
+void SYS_SetSaveInfo(const char* title, const char* description, const uint8_t* icon, uint32_t iconFrames, const uint8_t* bannerCI8);
+const char* SYS_GetSaveCardState(const char* saveName, uint32_t dataBytes, int32_t& blocksNeeded, int32_t& blocksFree);
+void BigBlockCachePin(size_t size, uint32_t count);
+void BigBlockCacheReserve(size_t size, uint32_t count);
+size_t BigBlockCacheBytes();
+bool OctHeapCheck(const char* where);
+#endif
+
 struct ScopedLock
 {
     ScopedLock(MutexObject* mutex)

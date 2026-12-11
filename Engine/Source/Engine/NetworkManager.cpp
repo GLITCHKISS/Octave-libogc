@@ -7,9 +7,7 @@
 #include "World.h"
 #include "Profiler.h"
 #include "Maths.h"
-#include "Script.h"
 
-#include "LuaBindings/Network_Lua.h"
 
 #include "Network/NetPlatformEpic.h"
 #include "Network/NetPlatformSteam.h"
@@ -91,7 +89,6 @@ void UpdateDebugPackets(float deltaTime)
 
 // Avoid dynamic allocations when appropriate. Reuse static messages.
 static NetMsgReplicate sMsgReplicate;
-static NetMsgReplicateScript sMsgReplicateScript;
 
 // Reliable messaging
 static float sReliableResendTime = 0.1f;
@@ -700,15 +697,9 @@ void NetworkManager::Kick(NetHostId hostId, NetMsgKick::Reason reason)
             FlushSendBuffers(&mClients[i]);
 
             // Run the disconnect callback so the game code can handle the player leaving.
-            if (mDisconnectCallback.mFuncPointer != nullptr)
+            if (mDisconnectCallback != nullptr)
             {
-                mDisconnectCallback.mFuncPointer(&mClients[i]);
-            }
-            if (mDisconnectCallback.mScriptFunc.IsValid())
-            {
-                Datum clientTable;
-                WriteNetHostProfile(mClients[i], clientTable);
-                mDisconnectCallback.mScriptFunc.Call(1, &clientTable);
+                mDisconnectCallback(&mClients[i]);
             }
 
             LogDebug("Kicking client %08x:%u", mClients[i].mHost.mIpAddress, mClients[i].mHost.mPort);
@@ -1185,16 +1176,9 @@ void NetworkManager::HandleConnect(NetHost host, uint32_t gameCode, uint32_t ver
             newClient->mReady = false;
 
 
-            if (mConnectCallback.mFuncPointer != nullptr)
+            if (mConnectCallback != nullptr)
             {
-                mConnectCallback.mFuncPointer(newClient);
-            }
-            if (mConnectCallback.mScriptFunc.IsValid())
-            {
-                Datum clientTable;
-                WriteNetHostProfile(*newClient, clientTable);
-
-                mConnectCallback.mScriptFunc.Call(1, &clientTable);
+                mConnectCallback(newClient);
             }
         }
 
@@ -1216,13 +1200,9 @@ void NetworkManager::HandleAccept(NetHostId assignedId)
         mNetStatus = NetStatus::Client;
         mHostId = assignedId;
 
-        if (mAcceptCallback.mFuncPointer != nullptr)
+        if (mAcceptCallback != nullptr)
         {
-            mAcceptCallback.mFuncPointer();
-        }
-        if (mAcceptCallback.mScriptFunc.IsValid())
-        {
-            mAcceptCallback.mScriptFunc.Call();
+            mAcceptCallback();
         }
     }
 }
@@ -1234,14 +1214,9 @@ void NetworkManager::HandleReject(NetMsgReject::Reason reason)
         LogWarning("Rejected from server. Reason: %u", (uint32_t) reason);
         ResetToLocalStatus();
 
-        if (mRejectCallback.mFuncPointer != nullptr)
+        if (mRejectCallback != nullptr)
         {
-            mRejectCallback.mFuncPointer(reason);
-        }
-        if (mRejectCallback.mScriptFunc.IsValid())
-        {
-            Datum reasonArg = (int32_t)reason;
-            mRejectCallback.mScriptFunc.Call(1, &reasonArg);
+            mRejectCallback(reason);
         }
     }
 }
@@ -1260,16 +1235,9 @@ void NetworkManager::HandleDisconnect(NetHost host)
                 mClients[i].mHost.mIpAddress == host.mIpAddress &&
                 mClients[i].mHost.mPort == host.mPort)
                 {
-                    if (mDisconnectCallback.mFuncPointer != nullptr)
+                    if (mDisconnectCallback != nullptr)
                     {
-                        mDisconnectCallback.mFuncPointer(&mClients[i]);
-                    }
-                    if (mDisconnectCallback.mScriptFunc.IsValid())
-                    {
-                        Datum clientTable;
-                        WriteNetHostProfile(mClients[i], clientTable);
-
-                        mDisconnectCallback.mScriptFunc.Call(1, &clientTable);
+                        mDisconnectCallback(&mClients[i]);
                     }
 
                     mClients.erase(mClients.begin() + i);
@@ -1291,14 +1259,9 @@ void NetworkManager::HandleKick(NetMsgKick::Reason reason)
         LogWarning("Kicked from server. Reason: %u", (uint32_t) reason);
         ResetToLocalStatus();
 
-        if (mKickCallback.mFuncPointer != nullptr)
+        if (mKickCallback != nullptr)
         {
-            mKickCallback.mFuncPointer(reason);
-        }
-        if (mKickCallback.mScriptFunc.IsValid())
-        {
-            Datum reasonArg = (int32_t)reason;
-            mKickCallback.mScriptFunc.Call(1, &reasonArg);
+            mKickCallback(reason);
         }
     }
 }
@@ -1456,8 +1419,7 @@ void NetworkManager::SendReplicateMsg(NetMsgReplicate& repMsg, uint32_t& numVars
 void NetworkManager::SendInvokeMsg(NetMsgInvoke& msg, Node* node, NetFunc* func, uint32_t numParams, const Datum** params)
 {
     NetFuncType type = func->mType;
-    bool scriptMsg = msg.GetType() == NetMsgType::InvokeScript;
-    OCT_ASSERT(scriptMsg || numParams == func->mNumParams); // Script NetFuncs do not setup num params.
+    OCT_ASSERT(numParams == func->mNumParams);
 
     msg.mNodeNetId = node->GetNetId();
     msg.mIndex = func->mIndex;
@@ -1506,13 +1468,6 @@ void NetworkManager::SendInvokeMsg(Node* actor, NetFunc* func, uint32_t numParam
 {
     NetMsgInvoke netMsgInvoke;
     SendInvokeMsg(netMsgInvoke, actor, func, numParams, params);
-}
-
-void NetworkManager::SendInvokeScriptMsg(Script* script, ScriptNetFunc* func, uint32_t numParams, const Datum** params)
-{
-    NetMsgInvokeScript netMsgInvokeScript;
-    Node* node = script->GetOwner();
-    SendInvokeMsg(netMsgInvokeScript, node, func, numParams, params);
 }
 
 void NetworkManager::SendSpawnMessage(Node* node, NetClient* client)
@@ -1763,15 +1718,6 @@ bool NetworkManager::ReplicateNode(Node* node, NetId hostId, bool force, bool re
 
     nodeReplicated = ReplicateData<NetDatum>(repData, sMsgReplicate, hostId, force, reliable);
 
-    Script* script = node->GetScript();
-    if (script != nullptr && script->IsActive())
-    {
-        sMsgReplicateScript.mNodeNetId = node->GetNetId();
-
-        std::vector<ScriptNetDatum>& scriptRepData = script->GetReplicatedData();
-        nodeReplicated = ReplicateData<ScriptNetDatum>(scriptRepData, sMsgReplicateScript, hostId, force, reliable);
-    }
-
     node->ClearForcedReplication();
 
     return nodeReplicated;
@@ -1802,14 +1748,9 @@ void NetworkManager::UpdateHostConnections(float deltaTime)
         {
             Disconnect();
 
-            if (mKickCallback.mFuncPointer != nullptr)
+            if (mKickCallback != nullptr)
             {
-                mKickCallback.mFuncPointer(NetMsgKick::Reason::Timeout);
-            }
-            if (mKickCallback.mScriptFunc.IsValid())
-            {
-                Datum reasonArg = (int32_t)NetMsgKick::Reason::Timeout;
-                mKickCallback.mScriptFunc.Call(1, &reasonArg);
+                mKickCallback(NetMsgKick::Reason::Timeout);
             }
         }
     }
@@ -2021,9 +1962,7 @@ void NetworkManager::ProcessMessages(NetHost sender, Stream& stream)
             NET_MSG_CASE(Destroy)
             NET_MSG_CASE(Ping)
             NET_MSG_STATIC_CASE(Replicate)
-            NET_MSG_STATIC_CASE(ReplicateScript)
             NET_MSG_CASE(Invoke)
-            NET_MSG_CASE(InvokeScript)
             //NET_MSG_CASE(Broadcast)
             NET_MSG_CASE(Ack)
 
@@ -2429,7 +2368,6 @@ Node* NetworkManager::GetPawn(NetHostId) { return nullptr; }
 
 void NetworkManager::SendInvokeMsg(NetMsgInvoke&, Node*, NetFunc*, uint32_t, const Datum**) {}
 void NetworkManager::SendInvokeMsg(Node*, NetFunc*, uint32_t, const Datum**) {}
-void NetworkManager::SendInvokeScriptMsg(Script*, ScriptNetFunc*, uint32_t, const Datum**) {}
 void NetworkManager::SendSpawnMessage(Node*, NetClient*) {}
 void NetworkManager::SendDestroyMessage(Node*, NetClient*) {}
 

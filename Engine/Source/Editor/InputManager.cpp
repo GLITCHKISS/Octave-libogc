@@ -165,10 +165,6 @@ void InputManager::UpdateHotkeys()
         {
             ActionManager::Get()->Undo();
         }
-        else if ((altDown || ctrlDown) && IsKeyJustDown(KEY_R) && !textFieldActive)
-        {
-            ReloadAllScripts();
-        }
 
         if (ctrlDown &&
             (GetEditorState()->GetViewport3D()->ShouldHandleInput() || 

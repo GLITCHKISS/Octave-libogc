@@ -659,37 +659,15 @@ void ActionManager::BuildData(Platform platform, bool embedded)
     std::string embeddedSourcePath = projectDir + "Generated/EmbeddedAssets.cpp";
     GenerateEmbeddedAssetFiles(embeddedAssets, embeddedHeaderPath.c_str(), embeddedSourcePath.c_str());
 
-    // Generate embedded script source files. If not doing an embedded build, copy over the script folders.
-    std::vector<std::string> scriptFiles;
-
-    if (embedded)
-    {
-        GatherScriptFiles((octaveDirectory + "Engine/Scripts/").c_str(), scriptFiles);
-        GatherScriptFiles((projectDir + "/Scripts/").c_str(), scriptFiles);
-    }
-    else
-    {
-        SYS_CopyDirectory((octaveDirectory + "Engine/Scripts/").c_str(), (packagedDir + "Engine/Scripts/").c_str());
-        SYS_CopyDirectory((projectDir + "Scripts/").c_str(), (packagedDir + projectName + "/Scripts/").c_str());
-        //SYS_Exec(std::string("cp -R Engine/Scripts " + packagedDir + "Engine/Scripts").c_str());
-        //SYS_Exec(std::string("cp -R " + projectDir + "Scripts " + packagedDir + projectName + "/Scripts").c_str());
-
-        if (platform != Platform::Windows)
-        {
-            // Remove LuaPanda on consoles (it's a 148 KB file)
-            SYS_RemoveFile((packagedDir + "Engine/Scripts" + "/LuaPanda.lua").c_str());
-            //SYS_Exec(std::string("rm " + packagedDir + "Engine/Scripts" + "/LuaPanda.lua").c_str());
-        }
-    }
-
-    // Generate embedded script source files, even if not doing an embedded build. 
-    // So we don't need to worry about whether we include code that links to the embedded script array / script count.
-    std::string scriptHeaderPath = projectDir + "Generated/EmbeddedScripts.h";
-    std::string scriptSourcePath = projectDir + "Generated/EmbeddedScripts.cpp";
-    GenerateEmbeddedScriptFiles(scriptFiles, scriptHeaderPath.c_str(), scriptSourcePath.c_str());
+    // Scripts were embedded beside the assets once (Generated/EmbeddedScripts.*): a copy left from then would still be
+    // compiled into the program, its data with it.
+    SYS_RemoveFile((projectDir + "Generated/EmbeddedScripts.h").c_str());
+    SYS_RemoveFile((projectDir + "Generated/EmbeddedScripts.cpp").c_str());
 
     if (standalone)
     {
+        SYS_RemoveFile("Standalone/Generated/EmbeddedScripts.h");
+        SYS_RemoveFile("Standalone/Generated/EmbeddedScripts.cpp");
         SYS_CopyDirectory((projectDir + "Generated").c_str(), "Standalone");
         //std::string copyGeneratedFolder = "cp -R " + projectDir + "Generated " + "Standalone";
         //SYS_Exec(copyGeneratedFolder.c_str());
@@ -754,8 +732,6 @@ void ActionManager::BuildData(Platform platform, bool embedded)
             // Copy over Generated files, sometimes they may have been modified or deleted.
             SYS_CopyFile(embeddedHeaderPath.c_str(), (buildProjDir + "Generated/EmbeddedAssets.h").c_str());
             SYS_CopyFile(embeddedSourcePath.c_str(), (buildProjDir + "Generated/EmbeddedAssets.cpp").c_str());
-            SYS_CopyFile(scriptHeaderPath.c_str(), (buildProjDir + "Generated/EmbeddedScripts.h").c_str());
-            SYS_CopyFile(scriptSourcePath.c_str(), (buildProjDir + "Generated/EmbeddedScripts.cpp").c_str());
 
             std::string makeCmd = std::string("make -C ") + (buildProjDir) + " -f Makefile_TEMP -j 12";
             SYS_Exec(makeCmd.c_str());
@@ -1765,11 +1741,9 @@ void ActionManager::CreateNewProject(const char* folderPath, bool cpp)
 
         newProjDir += "/";
 
-        // Now that we have the folder, we need to populate it with an Assets and Scripts folder
+        // Now that we have the folder, we need to populate it with an Assets folder
         std::string assetsFolder = newProjDir + "Assets";
-        std::string scriptsFolder = newProjDir + "Scripts";
         SYS_CreateDirectory(assetsFolder.c_str());
-        SYS_CreateDirectory(scriptsFolder.c_str());
 
         // Also we need to create an octp so that user can open the project with Ctrl+P
         std::string projectFile = newProjDir + newProjName.c_str() + ".octp";
@@ -1797,13 +1771,10 @@ void ActionManager::CreateNewProject(const char* folderPath, bool cpp)
 			SYS_MoveFile((newProjDir + newProjName.c_str() + ".octp").c_str(), (subProjFolder + newProjName + ".octp").c_str());
             //SYS_Exec(("mv " + newProjDir + newProjName.c_str() + ".octp" + " " + subProjFolder + newProjName.c_str() + ".octp").c_str());
 
-            // Create Proj subfolder (Assets and Scripts folders will need to be moved in the subfolder)
+            // Create Proj subfolder (the Assets folder will need to be moved in the subfolder)
 			SYS_MoveDirectory(assetsFolder.c_str(), (subProjFolder + "Assets").c_str());
             //SYS_Exec((std::string("mv ") + assetsFolder.c_str() + " " + subProjFolder + "Assets").c_str());
-			SYS_MoveDirectory(scriptsFolder.c_str(), (subProjFolder + "Scripts").c_str());
-            //SYS_Exec((std::string("mv ") + scriptsFolder.c_str() + " " + subProjFolder + "Scripts").c_str());
             assetsFolder = subProjFolder + "Assets";
-            scriptsFolder = subProjFolder + "Scripts";
 
             // Copy the GameCube makefile and replace "Octave"
             CopyFileAndReplaceString(standaloneDir + "Makefile_GCN", subProjFolder + "Makefile_GCN", "Octave", newProjName);
@@ -2030,30 +2001,6 @@ void ActionManager::DeleteNode(Node* node)
     {
         EXE_DeleteNode(node);
     }
-}
-
-static void HandleRunScriptCallback(const std::vector<std::string>& filePaths)
-{
-    lua_State* L = GetLua();
-
-    for (uint32_t i = 0; i < filePaths.size(); ++i)
-    {
-        // Don't use ScriptUtils::RunScript(). Allow script to exist outside of the project.
-        if (luaL_dofile(L, filePaths[i].c_str()))
-        {
-            LogError("Lua Error: %s\n", lua_tostring(L, -1));
-        }
-    }
-}
-
-void ActionManager::RunScript()
-{
-#if USE_IMGUI_FILE_BROWSER
-    EditorOpenFileBrowser(HandleRunScriptCallback, false);
-#else
-    std::vector<std::string> filePaths = SYS_OpenFileDialog();
-    HandleRunScriptCallback(filePaths);
-#endif
 }
 
 static void HandleImportCallback(const std::vector<std::string>& filePaths)
@@ -3167,142 +3114,6 @@ void ActionManager::GenerateEmbeddedAssetFiles(std::vector<std::pair<AssetStub*,
     }
 }
 
-void ActionManager::GenerateEmbeddedScriptFiles(
-    std::vector<std::string> files,
-    const char* headerPath,
-    const char* sourcePath)
-{
-    FILE* headerFile = fopen(headerPath, "w");
-    FILE* sourceFile = fopen(sourcePath, "w");
-
-    OCT_ASSERT(headerFile != nullptr && sourceFile != nullptr);
-
-    if (headerFile != nullptr && sourceFile != nullptr)
-    {
-        fprintf(headerFile, "#include <stdint.h>\n");
-        fprintf(headerFile, "#include \"EmbeddedFile.h\"\n\n");
-
-        fprintf(headerFile, "extern uint32_t gNumEmbeddedScripts;\n");
-        fprintf(headerFile, "extern EmbeddedFile gEmbeddedScripts[];\n\n");
-
-        fprintf(sourceFile, "#include <stdint.h>\n");
-        fprintf(sourceFile, "#include \"EmbeddedFile.h\"\n\n");
-
-        std::string initializer;
-
-        for (int32_t i = 0; i < int32_t(files.size()); ++i)
-        {
-            std::string luaFile = files[i];
-            std::string luaClass = ScriptUtils::GetClassNameFromFileName(luaFile);
-
-            Stream stream;
-
-            // Handle special case for level
-            stream.ReadFile(luaFile.c_str(), false);
-            uint32_t size = uint32_t(stream.GetSize());
-            char* data = stream.GetData();
-
-            std::string sourceString;
-            sourceString.reserve(2048);
-
-            std::string fileDataVar = luaClass + "_Data";
-            sourceString += "const char ";
-            sourceString += fileDataVar;
-            sourceString += "[] = \n{\n";
-
-            for (uint32_t byte = 0; byte < size; ++byte)
-            {
-                char byteString[8] = {};
-                sprintf(byteString, "'\\x%02X',", uint8_t(data[byte]));
-
-                sourceString += byteString;
-
-                if (byte % 8 == 7)
-                {
-                    sourceString += "\n";
-                }
-            }
-
-            sourceString += "\n};\n\n";
-
-            fprintf(sourceFile, "%s", sourceString.c_str());
-
-            initializer += "{" + ("\"" + luaClass + "\",") +
-                (fileDataVar + ",") +
-                (std::to_string(size) + ",") +
-                (/*engineFile ? "true" : */"false") +
-                "}, \n";
-        }
-
-        fprintf(sourceFile, "\n\nuint32_t gNumEmbeddedScripts = %d;\n", uint32_t(files.size()));
-
-        if (files.size() > 0)
-        {
-            fprintf(sourceFile, "\n\nEmbeddedFile gEmbeddedScripts[] = \n{\n");
-            fprintf(sourceFile, "%s", initializer.c_str());
-            fprintf(sourceFile, "\n};\n");
-        }
-        else
-        {
-            fprintf(sourceFile, "\n\nEmbeddedFile gEmbeddedScripts[] = { {} };\n");
-        }
-
-        fclose(headerFile);
-        headerFile = nullptr;
-        fclose(sourceFile);
-        sourceFile = nullptr;
-    }
-}
-
-void ActionManager::GatherScriptFiles(const std::string& dir, std::vector<std::string>& outFiles)
-{
-    // Recursively iterate through the Script directory and find .lua files.
-    std::function<void(std::string)> searchDirectory = [&](std::string dirPath)
-    {
-        std::vector<std::string> subDirectories;
-        DirEntry dirEntry = { };
-
-        SYS_OpenDirectory(dirPath, dirEntry);
-
-        while (dirEntry.mValid)
-        {
-            if (dirEntry.mDirectory)
-            {
-                // Ignore this directory and parent directory.
-                if (dirEntry.mFilename[0] != '.')
-                {
-                    subDirectories.push_back(dirEntry.mFilename);
-                }
-            }
-            else
-            {
-                const char* extension = strrchr(dirEntry.mFilename, '.');
-
-                if (strcmp(dirEntry.mFilename, "LuaPanda.lua") != 0 &&
-                    extension != nullptr &&
-                    strcmp(extension, ".lua") == 0)
-                {
-                    std::string path = dirPath + dirEntry.mFilename;
-                    outFiles.push_back(path);
-                }
-            }
-
-            SYS_IterateDirectory(dirEntry);
-        }
-
-        SYS_CloseDirectory(dirEntry);
-
-        // Discover files of subdirectories.
-        for (uint32_t i = 0; i < subDirectories.size(); ++i)
-        {
-            std::string subDirPath = dirPath + subDirectories[i] + "/";
-            searchDirectory(subDirPath);
-        }
-    };
-
-    searchDirectory(dir);
-}
-
 void ActionManager::ClearWorld()
 {
     GetEditorState()->SetSelectedNode(nullptr);
@@ -3611,17 +3422,6 @@ void ActionEditProperty::Execute()
             mPreviousValue.SetValue(prop->GetValue(mIndex));
 
             prop->SetValue(mValue.mData.vp, mIndex, 1);
-
-            // TODO-NODE: Delete this? Shouldn't be necessary anymore now that we are using Imgui
-            //   and gathering properties every frame.
-#if 0
-            // Script properties are stored internally and propagated to scripts
-            // so after setting the value we need to refresh property widgets.
-                if (!prop->IsExternal())
-                {
-                    PanelManager::Get()->GetPropertiesPanel()->RefreshProperties();
-            }
-#endif
         }
     }
 }
@@ -3642,17 +3442,6 @@ void ActionEditProperty::Reverse()
         {
             prop->SetValue(mPreviousValue.GetValue(0), mIndex, 1);
         }
-
-        // TODO-NODE: Delete this? Shouldn't be necessary anymore now that we are using Imgui
-        //   and gathering properties every frame.
-#if 0
-        // Script properties are stored internally and propagated to scripts
-        // so after setting the value we need to refresh property widgets.
-        if (!prop->IsExternal())
-        {
-            PanelManager::Get()->GetPropertiesPanel()->RefreshProperties();
-        }
-#endif
     }
 }
 

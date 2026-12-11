@@ -16,7 +16,6 @@
 #include "NodePath.h"
 #include "Grid.h"
 #include "World.h"
-#include "ScriptUtils.h"
 #include "NetworkManager.h"
 #include "AssetDir.h"
 #include "TimerManager.h"
@@ -27,7 +26,6 @@
 #include "Viewport3d.h"
 #include "Viewport2d.h"
 #include "PaintManager.h"
-#include "Script.h"
 #include "Input/Input.h"
 
 static EditorState sEditorState;
@@ -691,8 +689,6 @@ void EditorState::EndPlayInEditor()
     mPaused = false;
     mEndPieAtEndOfFrame = false;
 
-    ScriptUtils::GarbageCollect();
-
     // Restore the scene we were working on
     OpenEditScene(mPieEditSceneIdx);
 
@@ -1111,27 +1107,6 @@ void EditorState::OpenEditScene(int32_t idx)
                     std::vector<Property> dstProps;
                     newNode->GatherProperties(dstProps);
                     CopyPropertyValues(dstProps, srcProps);
-
-                    if (newNode->GetScript())
-                    {
-                        std::vector<Property>& scriptProps = newNode->GetScript()->GetScriptProperties();
-
-                        // Manually copy node path extras to ScriptProps
-                        for (uint32_t p = 0; p < srcProps.size(); ++p)
-                        {
-                            if (srcProps[p].mType == DatumType::Node &&
-                                srcProps[p].mExtra != nullptr)
-                            {
-                                Property* dstProp = FindProperty(scriptProps, srcProps[p].mName);
-                                if (dstProp)
-                                {
-                                    dstProp->DestroyExtraData();
-                                    dstProp->CreateExtraData();
-                                    *dstProp->mExtra = *srcProps[p].mExtra;
-                                }
-                            }
-                        }
-                    }
                 }
 
                 if (subSceneOverrides != nullptr)

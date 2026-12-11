@@ -1449,56 +1449,6 @@ bool AssetManager::RenameDirectory(AssetDir* dir, const std::string& newName)
 }
 
 
-void AssetManager::GatherScriptFiles(const std::string& dir, std::vector<std::string>& outFiles)
-{
-    // Recursively iterate through the Script directory and find .lua files.
-    std::function<void(std::string)> searchDirectory = [&](std::string dirPath)
-        {
-            std::vector<std::string> subDirectories;
-            DirEntry dirEntry = { };
-
-            SYS_OpenDirectory(dirPath, dirEntry);
-
-            while (dirEntry.mValid)
-            {
-                if (dirEntry.mDirectory)
-                {
-                    // Ignore this directory and parent directory.
-                    if (dirEntry.mFilename[0] != '.')
-                    {
-                        subDirectories.push_back(dirEntry.mFilename);
-                    }
-                }
-                else
-                {
-                    const char* extension = strrchr(dirEntry.mFilename, '.');
-
-                    if (strcmp(dirEntry.mFilename, "LuaPanda.lua") != 0 &&
-                        extension != nullptr &&
-                        strcmp(extension, ".lua") == 0)
-                    {
-                        std::string path = dirPath + dirEntry.mFilename;
-                        outFiles.push_back(path);
-                    }
-                }
-
-                SYS_IterateDirectory(dirEntry);
-            }
-
-            SYS_CloseDirectory(dirEntry);
-
-            // Discover files of subdirectories.
-            for (uint32_t i = 0; i < subDirectories.size(); ++i)
-            {
-                std::string subDirPath = dirPath + subDirectories[i] + "/";
-                searchDirectory(subDirPath);
-            }
-        };
-
-    searchDirectory(dir);
-}
-
-
 void AssetManager::GatherFontFiles(const std::string& dir, std::vector<std::string>& outFiles)
 {
     // Recursively iterate through the Assets/Fonts directory and find .ttf files.
@@ -1635,7 +1585,7 @@ std::vector<std::string> AssetManager::GetAvailableFontFiles()
 
     GatherFontFiles("Engine/Assets/Fonts/", fontFiles);
 
-    // Remove "Engine/Scripts/" from the front of each path
+    // Remove "Engine/Assets/Fonts/" from the front of each path
     const std::string prefix = "Engine/Assets/Fonts/";
     for (uint32_t i = 0; i < fontFiles.size(); ++i)
     {
@@ -1646,27 +1596,6 @@ std::vector<std::string> AssetManager::GetAvailableFontFiles()
     }
 
     return fontFiles;
-}
-
-
-
-std::vector<std::string> AssetManager::GetAvailableScriptFiles()
-{
-    std::vector<std::string> scriptFiles;
-
-    GatherScriptFiles("Engine/Scripts/", scriptFiles);
-
-    // Remove "Engine/Scripts/" from the front of each path
-    const std::string prefix = "Engine/Scripts/";
-    for (uint32_t i = 0; i < scriptFiles.size(); ++i)
-    {
-        if (scriptFiles[i].substr(0, prefix.length()) == prefix)
-        {
-            scriptFiles[i] = scriptFiles[i].substr(prefix.length());
-        }
-    }
-
-    return scriptFiles;
 }
 
 

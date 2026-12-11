@@ -29,9 +29,7 @@ enum class NetMsgType : uint8_t
     Destroy,
     Ping,
     Replicate,
-    ReplicateScript,
     Invoke,
-    InvokeScript,
     Broadcast,
     Ack,
 
@@ -140,11 +138,6 @@ struct NetMsgReplicate : public NetMsg
     bool mReliable = false;
 };
 
-struct NetMsgReplicateScript : public NetMsgReplicate
-{
-    NET_MSG_INTERFACE(ReplicateScript);
-};
-
 struct NetMsgInvoke : public NetMsg
 {
     NET_MSG_INTERFACE(Invoke);
@@ -156,13 +149,6 @@ struct NetMsgInvoke : public NetMsg
     uint8_t mNumParams = 0;
     bool mReliable = false;
     std::vector<Datum> mParams;
-};
-
-// Creating a separate message for script invoke so we don't need
-// to serialize an extra bool for whether the netfunc belongs to the script.
-struct NetMsgInvokeScript : public NetMsgInvoke
-{
-    NET_MSG_INTERFACE(InvokeScript);
 };
 
 struct NetMsgBroadcast : public NetMsg

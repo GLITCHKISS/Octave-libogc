@@ -12,7 +12,7 @@
 // holds the heap's lock; what it found is logged after letting go of it (logging allocates). ~20,000 chunks a walk:
 // a millisecond or so.
 //
-// USE. From C++: OctHeapCheck("where"); from Lua: System.HeapCheck("where"). True: all sound (always, off the
+// USE. OctHeapCheck("where") (System.h). True: all sound (always, off the
 // GameCube). Not a release-build thing: it's a walk of the whole heap.
 
 #if PLATFORM_DOLPHIN

@@ -5,7 +5,6 @@
 #include "Renderer.h"
 #include "Log.h"
 #include "Engine.h"
-#include "Script.h"
 #include "NetworkManager.h"
 #include "NodePath.h"
 #include "Nodes/Node.h"
@@ -80,7 +79,7 @@ void Scene::LoadStream(Stream& stream, Platform platform)
 
         stream.ReadAsset(def.mScene);
         stream.ReadString(def.mName);
-        def.mExposeVariable = stream.ReadBool();
+        stream.ReadBool();          // (was "expose variable", for Lua: kept in the format, unused)
         def.mParentBone = stream.ReadInt8();
 
         uint32_t numProps = stream.ReadUint32();
@@ -226,7 +225,7 @@ void Scene::SaveStream(Stream& stream, Platform platform)
 
         stream.WriteAsset(def.mScene);
         stream.WriteString(def.mName);
-        stream.WriteBool(def.mExposeVariable);
+        stream.WriteBool(false);    // (was "expose variable", for Lua: kept in the format, unused)
         stream.WriteInt8(def.mParentBone);
 
         stream.WriteUint32((uint32_t)def.mProperties.size());
@@ -413,10 +412,6 @@ NodePtr Scene::Instantiate()
                 {
                     Scene* scene = mNodeDefs[i].mScene.Get<Scene>();
                     nodePtr = scene->Instantiate();
-
-#if EDITOR
-                    nodePtr->SetExposeVariable(mNodeDefs[i].mExposeVariable);
-#endif
                 }
                 else
                 {
@@ -440,18 +435,6 @@ NodePtr Scene::Instantiate()
             {
                 Stream extraStream((char*)mNodeDefs[i].mExtraData.data(), (uint32_t)mNodeDefs[i].mExtraData.size());
                 node->LoadStream(extraStream, GetPlatform(), mVersion);
-            }
-
-            // If this node has a script, then it might have script properties, and those
-            // won't exist in the properties until the "Script File" property was assigned during the
-            // copy we just did. So to copy all of the script properties we need to gather + copy them a second time.
-            // During the second gather, node->mScript will be non-null and thus we can get the default script values that 
-            // we will now override during the second copy.
-            if (node->GetScript() != nullptr)
-            {
-                dstProps.clear();
-                node->GatherProperties(dstProps);
-                CopyPropertyValues(dstProps, mNodeDefs[i].mProperties);
             }
 
             if (mNodeDefs[i].mScene == nullptr &&
@@ -520,15 +503,6 @@ NodePtr Scene::Instantiate()
 #endif
                 {
                     parent->AddChild(node);
-                }
-
-                if (mNodeDefs[i].mExposeVariable)
-                {
-                    Script* rootScript = nodeList[0]->GetScript();
-                    if (rootScript != nullptr)
-                    {
-                        rootScript->SetField(node->GetName().c_str(), node);
-                    }
                 }
             }
 
@@ -687,9 +661,6 @@ void Scene::AddNodeDef(Node* node, Platform platform, std::vector<Node*>& nodeLi
         nodeDef.mParentBone = node->IsNode3D() ? ((int8_t) static_cast<Node3D*>(node)->GetParentBoneIndex()) : -1;
 
         Scene* scene = nullptr;
-#if EDITOR
-        nodeDef.mExposeVariable = node->ShouldExposeVariable();
-#endif
         if (!nodeIsRoot)
         {
             scene = node->GetScene();

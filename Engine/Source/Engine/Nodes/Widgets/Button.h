@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Nodes/Widgets/Widget.h"
-#include "ScriptFunc.h"
 
 class Texture;
 class Quad;

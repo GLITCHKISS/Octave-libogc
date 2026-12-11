@@ -1,5 +1,4 @@
 #include "Signals.h"
-#include "Script.h"
 #include "Nodes/Node.h"
 
 void Signal::Emit(const std::vector<Datum>& args)
@@ -20,20 +19,6 @@ void Signal::Emit(const std::vector<Datum>& args)
             {
                 SignalHandlerFP handler = it->second.mFuncPointer;
                 handler(node, args);
-            }
-
-            if (it->second.mScriptFunc.IsValid())
-            {
-                // Call the function as a member function (prepend self)
-                std::vector<Datum> selfArgs;
-                selfArgs.push_back(node);
-
-                if (args.size() > 0)
-                {
-                    selfArgs.insert(selfArgs.end(), args.begin(), args.end());
-                }
-
-                it->second.mScriptFunc.Call((uint32_t)selfArgs.size(), selfArgs.data());
             }
 
             it++;
@@ -69,26 +54,6 @@ void Signal::Connect(Node* node, SignalHandlerFP func)
         else
         {
             mConnectionMap[nodePtrWeak].mFuncPointer = func;
-        }
-    }
-}
-
-void Signal::Connect(Node* node, const ScriptFunc& func)
-{
-    if (node != nullptr)
-    {
-        CleanupDeadConnections();
-        NodePtrWeak nodePtrWeak = ResolveWeakPtr(node);
-
-        if (mEmitting)
-        {
-            SignalHandlerFunc handler;
-            handler.mScriptFunc = func;
-            mPendingConnects.push_back({ nodePtrWeak, handler });
-        }
-        else
-        {
-            mConnectionMap[nodePtrWeak].mScriptFunc = func;
         }
     }
 }

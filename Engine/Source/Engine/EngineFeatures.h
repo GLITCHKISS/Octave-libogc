@@ -28,11 +28,8 @@
 //                   ArrayWidget, Poly, PolyRect.
 //   OCT_CONSOLE     The on-screen console (Console; CONSOLE_ENABLED).
 //   OCT_STATS       The stats overlay (StatsOverlay).
-//   OCT_LUA         Lua: the VM, the bindings and Script nodes (LUA_ENABLED).
-//                   Off, the engine runs no scripts at all -- for a game written
-//                   wholly in C++.
 //
-// Each part's node types are left unregistered with it, so a scene or script
+// Each part's node types are left unregistered with it, so a scene or game
 // asking for one gets nothing. Off, nothing that refers to a part may be
 // linked: Octave pulls a whole class in (its registration with it) for any
 // reference, so every use is behind its switch.
@@ -91,8 +88,4 @@
 
 #ifndef OCT_STATS
 #define OCT_STATS 1
-#endif
-
-#ifndef OCT_LUA
-#define OCT_LUA 1
 #endif

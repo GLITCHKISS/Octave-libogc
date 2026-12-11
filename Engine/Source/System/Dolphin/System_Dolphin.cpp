@@ -191,7 +191,7 @@ static bool IsoHasFile(const char* path);   // defined with the ISO reader below
 bool SYS_DoesFileExist(const char* path, bool isAsset)
 {
     // A bundled asset lives in the ISO's FST, not the SD's FAT -- so stat() alone
-    // would report it missing and callers (e.g. ScriptUtils::RunScript) would bail
+    // would report it missing and callers would bail
     // before ever reading it. Check the ISO first.
     if (isAsset && IsoHasFile(path))
     {
@@ -765,8 +765,7 @@ static bool IsoHasFile(const char* path)
     return IsoFind(path, ent);
 }
 
-// Directory enumeration over the ISO FST, so directory-scanning code (e.g. the
-// Lua script discovery in ScriptUtils::LoadScriptDirectory) sees files bundled in
+// Directory enumeration over the ISO FST, so directory-scanning code sees files bundled in
 // the disc image, not just loose files on the SD. Lists the immediate children of
 // whichever FST directory the request path resolves to (longest-suffix match).
 struct IsoDirEnum { std::vector<std::pair<std::string, bool>> entries; size_t index; };
@@ -1038,7 +1037,7 @@ namespace
         void* mLocateCtx = nullptr;
     };
     // The reader thread's own: SD to here, then to ARAM. Made at the first read into ARAM (only a
-    // texture's stash does one, from Lua), so a game that never does doesn't keep these 32 KB.
+    // texture's stash does one), so a game that never does doesn't keep these 32 KB.
     const uint32_t kStagingSize = 32 * 1024;
     char* sStaging = nullptr;
 

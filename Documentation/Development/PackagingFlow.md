@@ -35,10 +35,10 @@ BuildData()
 [4] Generate Asset Registry
     |
     v
-[5] Generate Embedded Files (Assets + Scripts)
+[5] Generate Embedded Files (Assets)
     |
     v
-[6] Copy Scripts (or embed them)
+[6] (no step: scripts were handled here before Lua was removed)
     |
     v
 [7] Copy Project Files (.octp, Config.ini)
@@ -111,22 +111,13 @@ Creates `{PackagedDir}/{ProjectName}/AssetRegistry.txt` containing:
 
 Creates in `{ProjectDir}/Generated/`:
 - `EmbeddedAssets.h` / `EmbeddedAssets.cpp`
-- `EmbeddedScripts.h` / `EmbeddedScripts.cpp`
 
+An `EmbeddedScripts.h` / `EmbeddedScripts.cpp` left there from when scripts were embedded is deleted (in `Standalone/Generated/` too).
 If `standalone`, copies Generated folder to `Standalone/`
 
-### Step 6: Handle Scripts
+### Step 6: (none)
 
-| Mode | Behavior |
-|------|----------|
-| `embedded` | Gathers scripts for embedding |
-| Otherwise | Copies script folders to packaged directory |
-
-**Script Locations:**
-- Engine: `{OctaveDir}/Engine/Scripts/` -> `{PackagedDir}/Engine/Scripts/`
-- Project: `{ProjectDir}/Scripts/` -> `{PackagedDir}/{ProjectName}/Scripts/`
-
-Note: `LuaPanda.lua` is removed for non-desktop platforms (saves 148KB)
+There are no scripts to embed or copy: the engine runs no Lua.
 
 ### Step 7: Copy Project Files
 
@@ -166,7 +157,5 @@ The `.dol` is copied from `Build/GCN/` into the packaged folder and renamed to t
 ```
 {ProjectDir}/Generated/
     ├── EmbeddedAssets.h
-    ├── EmbeddedAssets.cpp
-    ├── EmbeddedScripts.h
-    └── EmbeddedScripts.cpp
+    └── EmbeddedAssets.cpp
 ```

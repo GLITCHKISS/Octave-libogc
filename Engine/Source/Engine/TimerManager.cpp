@@ -83,14 +83,6 @@ void TimerManager::Update(float deltaTime)
             }
             break;
         }
-        case TimerType::ScriptFunc:
-        {
-            if (timer->mScriptFunc.IsValid())
-            {
-                timer->mScriptFunc.Call();
-            }
-            break;
-        }
         default:
             OCT_ASSERT(0);
             break;
@@ -140,22 +132,6 @@ int32_t TimerManager::SetTimer(Node* node, NodeTimerHandlerFP handler, float tim
     timerData.mHandler = (void*)handler;
     timerData.mType = TimerType::Node;
     timerData.mNode = ResolvePtr(node);
-    timerData.mDuration = time;
-    timerData.mLoop = loop;
-    timerData.mTimeRemaining = time;
-    mTimerData.push_back(timerData);
-
-    return id;
-}
-
-int32_t TimerManager::SetTimer(ScriptFunc scriptFunc, float time, bool loop)
-{
-    int32_t id = mNextTimerId++;
-
-    TimerData timerData;
-    timerData.mId = id;
-    timerData.mType = TimerType::ScriptFunc;
-    timerData.mScriptFunc = scriptFunc;
     timerData.mDuration = time;
     timerData.mLoop = loop;
     timerData.mTimeRemaining = time;

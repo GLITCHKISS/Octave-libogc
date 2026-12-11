@@ -28,7 +28,6 @@ struct SceneNodeDef
     std::vector<uint8_t> mExtraData;
     std::vector<SubSceneOverride> mSubSceneOverrides;
     int8_t mParentBone = -1;
-    bool mExposeVariable = false;
 };
 
 class Scene : public Asset

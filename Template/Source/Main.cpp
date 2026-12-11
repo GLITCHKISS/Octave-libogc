@@ -1,9 +1,8 @@
 // OctTemplate: an Octave game in C++, made without the editor.
 //
 // The engine calls these hooks: OctPreInitialize before it starts (the window size, and on GameCube the
-// assets and scripts packaged into the program), OctPostInitialize once it has (make the game here), then
-// OctPreUpdate / OctPostUpdate every frame. Lua runs beside it: the project's Scripts/Startup.lua, if there
-// is one, runs at startup too.
+// assets packaged into the program), OctPostInitialize once it has (make the game here), then
+// OctPreUpdate / OctPostUpdate every frame, and OctPreShutdown / OctPostShutdown as it closes.
 
 #include <stdint.h>
 #include <stdio.h>
@@ -22,7 +21,6 @@
 
 #if EMBEDDED_ENABLED && __has_include("../Generated/EmbeddedAssets.h")
 #include "../Generated/EmbeddedAssets.h"
-#include "../Generated/EmbeddedScripts.h"
 #define EMBEDDED_FILES 1
 #endif
 
@@ -64,8 +62,6 @@ void OctPreInitialize(EngineConfig& config)
 #if EMBEDDED_FILES
     config.mEmbeddedAssetCount = gNumEmbeddedAssets;
     config.mEmbeddedAssets = gEmbeddedAssets;
-    config.mEmbeddedScriptCount = gNumEmbeddedScripts;
-    config.mEmbeddedScripts = gEmbeddedScripts;
     config.mEmbeddedConfig = gEmbeddedConfig_Data;
     config.mEmbeddedConfigSize = gEmbeddedConfig_Size;
 #endif

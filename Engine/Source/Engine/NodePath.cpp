@@ -1,7 +1,6 @@
 #include "NodePath.h"
 #include "Nodes/Node.h"
 #include "Property.h"
-#include "Script.h"
 
 std::string FindRelativeNodePath(Node* src, Node* dst)
 {
@@ -227,12 +226,6 @@ void ResolveAllNodePathsRecursive(Node* node)
     std::vector<Property> props;
     node->GatherProperties(props);
     resolvePaths(node, props);
-
-    if (node->GetScript())
-    {
-        std::vector<Property>& scriptProps = node->GetScript()->GetScriptProperties();
-        resolvePaths(node, scriptProps);
-    }
 
     for (uint32_t c = 0; c < node->GetNumChildren(); ++c)
     {

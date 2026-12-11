@@ -90,7 +90,7 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(VULKAN_SDK)/Include;$(ProjectDir)Include;$(ProjectDir)Include/Engine;$(ProjectDir)../External;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Include/Editor;$(ProjectDir)../External/Lua;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(VULKAN_SDK)/Include;$(ProjectDir)Include;$(ProjectDir)Include/Engine;$(ProjectDir)../External;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Include/Editor;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>PLATFORM_WINDOWS=1;API_VULKAN=1;EDITOR=1;WIN32;_CRT_SECURE_NO_WARNINGS;VK_USE_PLATFORM_WIN32_KHR;GLM_FORCE_RADIANS;GLM_FORCE_DEPTH_ZERO_TO_ONE;%(PreprocessorDefinitions);NOMINMAX</PreprocessorDefinitions>
       <CompileAs>CompileAsCpp</CompileAs>
     </ClCompile>
@@ -112,7 +112,7 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(ProjectDir)../External;$(VULKAN_SDK)/Include;$(ProjectDir)Source;$(ProjectDir)Source/Engine;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Assimp/contrib/rapidjson;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Source/Editor;$(ProjectDir)../External/Lua;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/Imgui;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)../External;$(VULKAN_SDK)/Include;$(ProjectDir)Source;$(ProjectDir)Source/Engine;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Assimp/contrib/rapidjson;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Source/Editor;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/Imgui;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>NET_PLATFORM_STEAM=0;PLATFORM_WINDOWS=1;API_VULKAN=1;EDITOR=1;WIN32;_CRT_SECURE_NO_WARNINGS;VK_USE_PLATFORM_WIN32_KHR;GLM_FORCE_RADIANS;GLM_FORCE_DEPTH_ZERO_TO_ONE;%(PreprocessorDefinitions);NOMINMAX</PreprocessorDefinitions>
       <TreatWarningAsError>true</TreatWarningAsError>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -140,7 +140,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(VULKAN_SDK)/Include;$(ProjectDir)Include;$(ProjectDir)Include/Engine;$(ProjectDir)../External;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Include/Editor;$(ProjectDir)../External/Lua;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(VULKAN_SDK)/Include;$(ProjectDir)Include;$(ProjectDir)Include/Engine;$(ProjectDir)../External;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Include/Editor;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>PLATFORM_WINDOWS=1;API_VULKAN=1;EDITOR=1;WIN32;_CRT_SECURE_NO_WARNINGS;VK_USE_PLATFORM_WIN32_KHR;GLM_FORCE_RADIANS;GLM_FORCE_DEPTH_ZERO_TO_ONE;%(PreprocessorDefinitions);NOMINMAX</PreprocessorDefinitions>
       <CompileAs>CompileAsCpp</CompileAs>
     </ClCompile>
@@ -166,7 +166,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>$(ProjectDir)../External;$(VULKAN_SDK)/Include;$(ProjectDir)Source;$(ProjectDir)Source/Engine;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Assimp/contrib/rapidjson;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Source/Editor;$(ProjectDir)../External/Lua;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/Imgui;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)../External;$(VULKAN_SDK)/Include;$(ProjectDir)Source;$(ProjectDir)Source/Engine;$(ProjectDir)../External/Assimp;$(ProjectDir)../External/Assimp/contrib/rapidjson;$(ProjectDir)../External/Bullet;$(ProjectDir)../External/recast/Recast/Include;$(ProjectDir)../External/recast/Detour/Include;$(ProjectDir)Source/Editor;$(ProjectDir)../External/Vorbis;$(ProjectDir)../External/Imgui;$(ProjectDir)../External/EOS/Include/;$(ProjectDir)../External/Steam/public/steam/</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>NET_PLATFORM_STEAM=0;PLATFORM_WINDOWS=1;API_VULKAN=1;EDITOR=1;WIN32;_CRT_SECURE_NO_WARNINGS;VK_USE_PLATFORM_WIN32_KHR;GLM_FORCE_RADIANS;GLM_FORCE_DEPTH_ZERO_TO_ONE;%(PreprocessorDefinitions);NOMINMAX</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
     </ClCompile>
@@ -264,7 +264,6 @@
     <ClCompile Include="Source\Engine\Datum.cpp" />
     <ClCompile Include="Source\Engine\Engine.cpp" />
     <ClCompile Include="Source\Engine\EngineTypes.cpp" />
-    <ClCompile Include="Source\Engine\FileWatcher.cpp" />
     <ClCompile Include="Source\Engine\CameraFrustum.cpp" />
     <ClCompile Include="Source\Engine\InputDevices.cpp" />
     <ClCompile Include="Source\Engine\Log.cpp" />
@@ -312,19 +311,13 @@
     <ClCompile Include="Source\Engine\Property.cpp" />
     <ClCompile Include="Source\Engine\Rect.cpp" />
     <ClCompile Include="Source\Engine\Renderer.cpp" />
-    <ClCompile Include="Source\Engine\Script.cpp" />
-    <ClCompile Include="Source\Engine\ScriptAutoReg.cpp" />
-    <ClCompile Include="Source\Engine\ScriptFunc.cpp" />
-    <ClCompile Include="Source\Engine\ScriptUtils.cpp" />
     <ClCompile Include="Source\Engine\Signals.cpp" />
     <ClCompile Include="Source\Engine\WaveGrid.cpp" />
-    <ClCompile Include="Source\Engine\SmartPointer.cpp" />
     <ClCompile Include="Source\Engine\stb_implementation.cpp" />
     <ClCompile Include="Source\Engine\Stream.cpp" />
     <ClCompile Include="Source\Engine\VideoStream.cpp" />
     <ClCompile Include="Source\Engine\VideoPlayer.cpp" />
     <ClCompile Include="Source\Engine\LightLayer.cpp" />
-    <ClCompile Include="Source\LuaBindings\LightLayer_Lua.cpp" />
     <ClCompile Include="Source\Engine\JpegYuvDecoder.cpp" />
     <ClCompile Include="Source\Engine\TableDatum.cpp" />
     <ClCompile Include="Source\Engine\TimerManager.cpp" />
@@ -360,69 +353,6 @@
     <ClCompile Include="Source\Input\Input.cpp" />
     <ClCompile Include="Source\Input\InputUtils.cpp" />
     <ClCompile Include="Source\Input\Windows\Input_Windows.cpp" />
-    <ClCompile Include="Source\LuaBindings\AssetManager_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Asset_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Audio3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Audio_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Box3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Button_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Camera3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Canvas_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Capsule3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\InstancedMesh3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\MaterialBase_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Material_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\DirectionalLight3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Font_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Input_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Light3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Log_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\LuaBindings.cpp" />
-    <ClCompile Include="Source\LuaBindings\LuaTypeCheck.cpp" />
-    <ClCompile Include="Source\LuaBindings\LuaUtils.cpp" />
-    <ClCompile Include="Source\LuaBindings\Node_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Engine_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\MaterialInstance_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\MaterialLite_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Maths_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Mesh3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Misc_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Network_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Particle3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\ParticleSystemInstance_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\ParticleSystem_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\PointLight3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\PolyRect_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Poly_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Primitive3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Property_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Quad_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\VideoQuad_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Rect_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Renderer_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Scene_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Script_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\ShadowMesh3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Signal_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\WaveGrid_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\SkeletalMesh3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\SkeletalMesh_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\SoundWave_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Sphere3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Spline3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Video3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\StaticMesh3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\StaticMesh_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Stream_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\System_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\TextMesh3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Texture_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Text_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\TimerManager_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Node3d_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Vector_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\Widget_Lua.cpp" />
-    <ClCompile Include="Source\LuaBindings\World_Lua.cpp" />
     <ClCompile Include="Source\Network\Dolphin\Network_Dolphin.cpp" />
     <ClCompile Include="Source\Network\NetPlatform.cpp" />
     <ClCompile Include="Source\Network\NetPlatformEpic.cpp" />
@@ -455,12 +385,6 @@
   <ItemGroup>
     <ProjectReference Include="..\External\Bullet\Bullet.vcxproj">
       <Project>{62666e6c-3f33-45a2-88a6-7a4dac19e439}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\External\LuaSocket\LuaSocket.vcxproj">
-      <Project>{df4f0435-e38d-465d-9bad-1382fe0e2624}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\External\Lua\Lua.vcxproj">
-      <Project>{76b204c0-0490-46fa-ad50-8030f398a5ba}</Project>
     </ProjectReference>
     <ProjectReference Include="..\External\Vorbis\Vorbis.vcxproj">
       <Project>{9cc47acb-dfde-4fda-adae-ce660f8dd450}</Project>
@@ -524,7 +448,6 @@
     <ClInclude Include="Source\Engine\EngineTypes.h" />
     <ClInclude Include="Source\Engine\Enums.h" />
     <ClInclude Include="Source\Engine\Factory.h" />
-    <ClInclude Include="Source\Engine\FileWatcher.h" />
     <ClInclude Include="Source\Engine\InputDevices.h" />
     <ClInclude Include="Source\Engine\Line.h" />
     <ClInclude Include="Source\Engine\Log.h" />
@@ -574,17 +497,11 @@
     <ClInclude Include="Source\Engine\Rect.h" />
     <ClInclude Include="Source\Engine\Renderer.h" />
     <ClInclude Include="Source\Engine\Object.h" />
-    <ClInclude Include="Source\Engine\Script.h" />
-    <ClInclude Include="Source\Engine\ScriptAutoReg.h" />
-    <ClInclude Include="Source\Engine\ScriptFunc.h" />
-    <ClInclude Include="Source\Engine\ScriptMacros.h" />
-    <ClInclude Include="Source\Engine\ScriptUtils.h" />
     <ClInclude Include="Source\Engine\Signals.h" />
     <ClInclude Include="Source\Engine\Stream.h" />
     <ClInclude Include="Source\Engine\VideoStream.h" />
     <ClInclude Include="Source\Engine\VideoPlayer.h" />
     <ClInclude Include="Source\Engine\LightLayer.h" />
-    <ClInclude Include="Source\LuaBindings\LightLayer_Lua.h" />
     <ClInclude Include="Source\Engine\JpegYuvDecoder.h" />
     <ClInclude Include="Source\Engine\TableDatum.h" />
     <ClInclude Include="Source\Engine\TimerManager.h" />
@@ -624,69 +541,7 @@
     <ClInclude Include="Source\Input\InputConstants.h" />
     <ClInclude Include="Source\Input\InputTypes.h" />
     <ClInclude Include="Source\Input\InputUtils.h" />
-    <ClInclude Include="Source\LuaBindings\AssetManager_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Asset_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Audio3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Audio_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Box3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Button_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Camera3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Canvas_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Capsule3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\InstancedMesh3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\MaterialBase_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Material_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Node_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\DirectionalLight3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Engine_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Font_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Input_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Light3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Log_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\LuaTypeCheck.h" />
-    <ClInclude Include="Source\LuaBindings\LuaUtils.h" />
-    <ClInclude Include="Source\LuaBindings\MaterialInstance_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\MaterialLite_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Maths_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Mesh3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Misc_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Network_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Particle3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\ParticleSystemInstance_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\ParticleSystem_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\PointLight3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\PolyRect_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Poly_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Primitive3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Property_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Quad_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\VideoQuad_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Rect_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Renderer_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Scene_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Script_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\ShadowMesh3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Signal_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\WaveGrid_Lua.h" />
     <ClInclude Include="Source\Engine\WaveGrid.h" />
-    <ClInclude Include="Source\LuaBindings\SkeletalMesh3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\SkeletalMesh_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\SoundWave_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Sphere3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Spline3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Video3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\StaticMesh3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\StaticMesh_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Stream_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\System_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\TextMesh3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Texture_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Text_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\TimerManager_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Node3d_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Vector_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\Widget_Lua.h" />
-    <ClInclude Include="Source\LuaBindings\World_Lua.h" />
     <ClInclude Include="Source\Network\NetPlatformEpic.h" />
     <ClInclude Include="Source\Network\NetPlatformSteam.h" />
     <ClInclude Include="Source\Network\NetSession.h" />

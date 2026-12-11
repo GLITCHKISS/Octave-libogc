@@ -48,8 +48,6 @@
     <Filter Include="Source Files\Editor">
       <UniqueIdentifier>{3b70c2ca-d70b-4e25-a867-def9107acb59}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\LuaBindings">
-      <UniqueIdentifier>{e328cdab-7cbd-4cd7-b36d-cd304a7a93e7}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\Engine\Assets">
       <UniqueIdentifier>{34ed2864-b921-4089-abed-1621c26ef9f0}</UniqueIdentifier>
@@ -239,69 +237,6 @@
     <ClCompile Include="Source\Engine\CameraFrustum.cpp">
       <Filter>Source Files\Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Source\LuaBindings\LuaBindings.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\LuaUtils.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Engine_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Vector_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\World_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Input_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Asset_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\AssetManager_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Audio_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\LightLayer_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Log_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Maths_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Network_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Renderer_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Widget_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Canvas_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Quad_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\VideoQuad_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Text_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Misc_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Rect_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Assets\MaterialInstance.cpp">
       <Filter>Source Files\Engine\Assets</Filter>
     </ClCompile>
@@ -326,65 +261,14 @@
     <ClCompile Include="Source\Engine\Assets\Texture.cpp">
       <Filter>Source Files\Engine\Assets</Filter>
     </ClCompile>
-    <ClCompile Include="Source\LuaBindings\MaterialInstance_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\ParticleSystem_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\ParticleSystemInstance_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\SkeletalMesh_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\SoundWave_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\StaticMesh_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Texture_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Assets\Font.cpp">
       <Filter>Source Files\Engine\Assets</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Font_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\TableDatum.cpp">
       <Filter>Source Files\Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Source\LuaBindings\LuaTypeCheck.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Engine\ScriptAutoReg.cpp">
-      <Filter>Source Files\Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Stream_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\System_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\TimerManager.cpp">
       <Filter>Source Files\Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\TimerManager_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Engine\ScriptUtils.cpp">
-      <Filter>Source Files\Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Poly_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\PolyRect_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Script_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\Graphics\Vulkan\RayTracer.cpp">
       <Filter>Source Files\Graphics\Vulkan</Filter>
@@ -403,9 +287,6 @@
     </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\Node.cpp">
       <Filter>Source Files\Engine\Nodes</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Engine\ScriptFunc.cpp">
-      <Filter>Source Files\Engine</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\Widgets\Canvas.cpp">
       <Filter>Source Files\Engine\Nodes\Widgets</Filter>
@@ -485,68 +366,8 @@
     <ClCompile Include="Source\Engine\Nodes\3D\Node3d.cpp">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Audio3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Box3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Camera3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Capsule3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Node_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\DirectionalLight3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Light3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Mesh3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Particle3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\PointLight3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Primitive3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Property_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\ShadowMesh3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\SkeletalMesh3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\StaticMesh3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\TextMesh3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Node3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Sphere3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Assets\Scene.cpp">
       <Filter>Source Files\Engine\Assets</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Scene_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Engine\Script.cpp">
-      <Filter>Source Files\Engine</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\3D\TestSpinner.cpp">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
@@ -592,15 +413,6 @@
     </ClCompile>
     <ClCompile Include="Source\Engine\Assets\Material.cpp">
       <Filter>Source Files\Engine\Assets</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\MaterialLite_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\MaterialBase_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Material_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\Assets\MaterialLite.cpp">
       <Filter>Source Files\Engine\Assets</Filter>
@@ -674,17 +486,9 @@
     <ClCompile Include="Source\System\Dolphin\System_Dolphin.cpp">
       <Filter>Source Files\System\Dolphin</Filter>
     </ClCompile>
-    <ClCompile Include="Source\LuaBindings\InstancedMesh3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\Signals.cpp">
       <Filter>Source Files\Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Signal_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\WaveGrid_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\WaveGrid.cpp">
       <Filter>Source Files\Engine</Filter>
@@ -692,14 +496,8 @@
     <ClCompile Include="Source\Engine\Nodes\Widgets\ArrayWidget.cpp">
       <Filter>Source Files\Engine\Nodes\Widgets</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Engine\SmartPointer.cpp">
-      <Filter>Source Files\Engine</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\Widgets\Button.cpp">
       <Filter>Source Files\Engine\Nodes\Widgets</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Button_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\System\SystemUtils.cpp">
       <Filter>Source Files\System</Filter>
@@ -707,20 +505,11 @@
     <ClCompile Include="Source\Engine\NodePath.cpp">
       <Filter>Source Files\Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Engine\FileWatcher.cpp">
-      <Filter>Source Files\Engine</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\3D\Spline3d.cpp">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\3D\Video3d.cpp">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Spline3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\LuaBindings\Video3d_Lua.cpp">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClCompile>
     <ClCompile Include="Source\Editor\Preferences\Appearance\AppearanceModule.cpp">
       <Filter>Source Files\Editor\Preferences</Filter>
@@ -1056,18 +845,6 @@
     <ClInclude Include="Source\Engine\Object.h">
       <Filter>Source Files\Engine</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Engine\ScriptAutoReg.h">
-      <Filter>Source Files\Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Engine\ScriptFunc.h">
-      <Filter>Source Files\Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Engine\ScriptMacros.h">
-      <Filter>Source Files\Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Engine\ScriptUtils.h">
-      <Filter>Source Files\Engine</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Engine\Stream.h">
       <Filter>Source Files\Engine</Filter>
     </ClInclude>
@@ -1146,111 +923,6 @@
     <ClInclude Include="Source\Input\InputConstants.h">
       <Filter>Source Files\Input</Filter>
     </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Widget_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\World_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Asset_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\AssetManager_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Audio_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\LightLayer_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Canvas_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Engine_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Font_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Input_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Log_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\LuaTypeCheck.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\LuaUtils.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\MaterialInstance_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Maths_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Misc_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Network_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\ParticleSystem_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\ParticleSystemInstance_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Poly_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\PolyRect_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Quad_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\VideoQuad_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Rect_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Renderer_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Script_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\SkeletalMesh_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\SoundWave_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\StaticMesh_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Stream_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\System_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Text_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Texture_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\TimerManager_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Vector_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Network\NetworkTypes.h">
       <Filter>Source Files\Network</Filter>
     </ClInclude>
@@ -1317,68 +989,8 @@
     <ClInclude Include="Source\Engine\Nodes\3D\Node3d.h">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Audio3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Box3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Camera3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Capsule3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Node_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\DirectionalLight3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Light3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Mesh3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Particle3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\PointLight3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Primitive3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Property_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\ShadowMesh3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\SkeletalMesh3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\StaticMesh3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\TextMesh3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Node3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Sphere3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Engine\Assets\Scene.h">
       <Filter>Source Files\Engine\Assets</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Scene_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Engine\Script.h">
-      <Filter>Source Files\Engine</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\Nodes\3D\TestSpinner.h">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
@@ -1406,15 +1018,6 @@
     </ClInclude>
     <ClInclude Include="Source\Engine\Assets\Material.h">
       <Filter>Source Files\Engine\Assets</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\MaterialLite_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\MaterialBase_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Material_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\Assets\MaterialLite.h">
       <Filter>Source Files\Engine\Assets</Filter>
@@ -1476,14 +1079,9 @@
     <ClInclude Include="Source\Graphics\GX\GxUtils.h">
       <Filter>Source Files\Graphics\GX</Filter>
     </ClInclude>
-    <ClInclude Include="Source\LuaBindings\InstancedMesh3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\Signals.h">
       <Filter>Source Files\Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Signal_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\SmartPointer.h">
       <Filter>Source Files\Engine</Filter>
@@ -1494,9 +1092,6 @@
     <ClInclude Include="Source\Engine\Nodes\Widgets\Button.h">
       <Filter>Source Files\Engine\Nodes\Widgets</Filter>
     </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Button_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
     <ClInclude Include="Source\System\SystemUtils.h">
       <Filter>Source Files\System</Filter>
     </ClInclude>
@@ -1506,20 +1101,11 @@
     <ClInclude Include="Source\Engine\NodePath.h">
       <Filter>Source Files\Engine</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Engine\FileWatcher.h">
-      <Filter>Source Files\Engine</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Engine\Nodes\3D\Spline3d.h">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\Nodes\3D\Video3d.h">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Spline3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\LuaBindings\Video3d_Lua.h">
-      <Filter>Source Files\LuaBindings</Filter>
     </ClInclude>
     <ClInclude Include="Source\Editor\Preferences\Appearance\AppearanceModule.h">
       <Filter>Source Files\Editor\Preferences</Filter>

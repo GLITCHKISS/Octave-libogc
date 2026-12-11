@@ -26,19 +26,3 @@ protected:
     bool mAlwaysReplicate = false;
 };
 
-class ScriptNetDatum : public NetDatum
-{
-public:
-    ScriptNetDatum();
-    ScriptNetDatum(
-        const char* varName,
-        DatumType type,
-        Object* owner,
-        void* data,
-        uint32_t count = 1u,
-        const char* onRepFuncName = nullptr,
-        bool alwaysReplicate = false);
-
-    std::string mVarName;
-    std::string mOnRepFuncName;
-};
