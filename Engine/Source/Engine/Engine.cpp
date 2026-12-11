@@ -1814,15 +1814,8 @@ void GameMain(int32_t argc, char** argv)
 #endif
 
 // Octave main function
-#if PLATFORM_WINDOWS && !_DEBUG && !EDITOR
-int32_t WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR pCmdLine, int32_t nCmdShow)
-{
-    int32_t argc = __argc;
-    char** argv = __argv;
-#else
 int main(int argc, char** argv)
 {
-#endif
 
 #if EDITOR
     EditorMain(argc, argv);

@@ -2,8 +2,8 @@
 
 // Parts of Octave a game can leave out of its engine library, to save the
 // console's memory: their code (and what they allocate at start) stays out of
-// the game. All on by default; a game turns one off in its Makefile_GCN /
-// Makefile_Wii (OCT_PHYSICS := 0 and so on), which builds the engine library
+// the game. All on by default; a game turns one off in its Makefile_GCN
+// (OCT_PHYSICS := 0 and so on), which builds the engine library
 // it links with that way (Engine/Makefile_GCN: Build/GCN_<what's off>).
 //
 //   OCT_PHYSICS     Bullet: collision shapes, rigid bodies, ray and sweep
