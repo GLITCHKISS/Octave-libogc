@@ -175,7 +175,7 @@ void EditorMain(int32_t argc, char** argv)
     }
 
     // Spawn starting scene if a default wasn't loaded, with no project open. A project with no scene (a game
-    // made in code) keeps what its Scripts/Startup.lua built while it loaded, as opening it from File does: an
+    // made in code) keeps what its OctPostInitialize built while it loaded, as opening it from File does: an
     // empty scene opened here would clear that, and the spinning demo isn't the project's.
     if (GetEditorState()->GetEditScene() == nullptr && GetEngineState()->mProjectPath == "")
     {

@@ -10,7 +10,6 @@
 #include "Log.h"
 #include "AssetDir.h"
 #include "Grid.h"
-#include "Script.h"
 #include "PaintManager.h"
 #include "NodePath.h"
 #include "FeatureFlags.h"
@@ -1062,11 +1061,6 @@ static void DrawNodeProperty(Property& prop, uint32_t index, Object* owner, Prop
 
     Node* src = owner->As<Node>();
 
-    if (!src && owner->As<Script>())
-    {
-        src = owner->As<Script>()->GetOwner();
-    }
-
     sTempString = FindRelativeNodePath(src, node);
 
     ImGui::InputText("##NodeNameStr", &sTempString);
@@ -1507,49 +1501,6 @@ void DrawAssetProperty(Property& prop, uint32_t index, Object* owner, PropertyOw
     }
 }
 
-static bool HandleScriptSelection( std::string sTempString,
- std::string sOrigVal) {
-    // Get available script files
-    static std::vector<std::string> scriptSuggestions;
-    static double lastUpdateTime = 0.0;
-    double currentTime = ImGui::GetTime();
-
-
-
-    // Case-insensitive filter
-    auto scriptFilter = [](const std::string& suggestion, const std::string& input) {
-        if (input.empty()) return true;
-        std::string lowerSuggestion = suggestion, lowerInput = input;
-        std::transform(lowerSuggestion.begin(), lowerSuggestion.end(), lowerSuggestion.begin(), ::tolower);
-        std::transform(lowerInput.begin(), lowerInput.end(), lowerInput.begin(), ::tolower);
-        return lowerSuggestion.find(lowerInput) != std::string::npos;
-        };
-
-    // Draw the input field first
-    bool textActive = ImGui::InputText("##ScriptInput", &sTempString);
-
-    // Capture input state IMMEDIATELY after InputText
-    bool isInputFocused = ImGui::IsItemFocused();
-    bool isInputActivated = ImGui::IsItemActivated();
-
-    // Then draw the autocomplete dropdown with the correct state
-    bool selectionMade = DrawAutocompleteDropdown("ScriptAutocomplete", sTempString, scriptSuggestions, scriptFilter,
-        isInputActivated || textActive || isInputFocused);
-
-    // Capture activation for sOrigVal AFTER the dropdown
-    if (isInputActivated)
-    {
-        // Refresh script list every 2 seconds
-        if (scriptSuggestions.empty() || currentTime - lastUpdateTime > 2.0)
-        {
-            scriptSuggestions = AssetManager::Get()->GetAvailableScriptFiles();
-            lastUpdateTime = currentTime;
-        }
-        sOrigVal = sTempString;
-    }
-    return selectionMade;
-}
-
 static void DrawPropertyList(Object* owner, std::vector<Property>& props)
 {
     ActionManager* am = ActionManager::Get();
@@ -1753,75 +1704,18 @@ static void DrawPropertyList(Object* owner, std::vector<Property>& props)
                 static std::string sOrigVal;
                 sTempString = prop.GetString(i);
 
-                if (prop.mName == "Script")
+                ImGui::InputTextMultiline("", &sTempString, ImVec2(ImGui::CalcItemWidth(), 19.0f), ImGuiInputTextFlags_CtrlEnterForNewLine);
+
+                if (ImGui::IsItemActivated())
                 {
-                    // Get available script files
-                    // Then draw the autocomplete dropdown with the correct state
-                  /*  bool selectionMade = HandleScriptSelection( sTempString,
-                        sOrigVal);*/
-
-                    static std::vector<std::string> scriptSuggestions;
-                    static double lastUpdateTime = 0.0;
-                    double currentTime = ImGui::GetTime();
-
-
-
-                    // Case-insensitive filter
-                    auto scriptFilter = [](const std::string& suggestion, const std::string& input) {
-                        if (input.empty()) return true;
-                        std::string lowerSuggestion = suggestion, lowerInput = input;
-                        std::transform(lowerSuggestion.begin(), lowerSuggestion.end(), lowerSuggestion.begin(), ::tolower);
-                        std::transform(lowerInput.begin(), lowerInput.end(), lowerInput.begin(), ::tolower);
-                        return lowerSuggestion.find(lowerInput) != std::string::npos;
-                        };
-
-                    // Draw the input field first
-                    bool textActive = ImGui::InputText("##ScriptInput", &sTempString);
-
-                    // Capture input state IMMEDIATELY after InputText
-                    bool isInputFocused = ImGui::IsItemFocused();
-                    bool isInputActivated = ImGui::IsItemActivated();
-
-                    // Then draw the autocomplete dropdown with the correct state
-                    bool selectionMade = DrawAutocompleteDropdown("ScriptAutocomplete", sTempString, scriptSuggestions, scriptFilter,
-                        isInputActivated || textActive || isInputFocused);
-
-                    // Capture activation for sOrigVal AFTER the dropdown
-                    if (isInputActivated)
-                    {
-                        // Refresh script list every 2 seconds
-                        if (scriptSuggestions.empty() || currentTime - lastUpdateTime > 2.0)
-                        {
-                            scriptSuggestions = AssetManager::Get()->GetAvailableScriptFiles();
-                            lastUpdateTime = currentTime;
-                        }
-                        sOrigVal = sTempString;
-                    }
-
-                    if (selectionMade || ImGui::IsItemDeactivatedAfterEdit())
-                    {
-                        if (sTempString != sOrigVal)
-                        {
-                            am->EXE_EditProperty(owner, ownerType, prop.mName, i, sTempString);
-                        }
-                    }
+                    sOrigVal = sTempString;
                 }
-                else
+
+                if (ImGui::IsItemDeactivatedAfterEdit())
                 {
-
-                    ImGui::InputTextMultiline("", &sTempString, ImVec2(ImGui::CalcItemWidth(), 19.0f), ImGuiInputTextFlags_CtrlEnterForNewLine);
-
-                    if (ImGui::IsItemActivated())
+                    if (sTempString != sOrigVal)
                     {
-                        sOrigVal = sTempString;
-                    }
-
-                    if (ImGui::IsItemDeactivatedAfterEdit())
-                    {
-                        if (sTempString != sOrigVal)
-                        {
-                            am->EXE_EditProperty(owner, ownerType, prop.mName, i, sTempString);
-                        }
+                        am->EXE_EditProperty(owner, ownerType, prop.mName, i, sTempString);
                     }
                 }
                 break;
@@ -4181,24 +4075,10 @@ static void DrawViewportPanel()
             am->ImportAsset();
         if (ImGui::Selectable("Import Scene"))
             am->BeginImportScene();
-        if (ImGui::Selectable("Run Script"))
-            am->RunScript();
         if (ImGui::Selectable("Recapture All Scenes"))
             am->RecaptureAndSaveAllScenes();
         if (ImGui::Selectable("Resave All Assets"))
             am->ResaveAllAssets();
-        if (ImGui::Selectable("Reload All Scripts"))
-            ReloadAllScripts();
-        
-        // Script Hot-Reload toggle
-        bool hotReloadEnabled = IsScriptHotReloadEnabled();
-        std::string hotReloadText = hotReloadEnabled ? "Disable Script Hot-Reload" : "Enable Script Hot-Reload";
-        if (ImGui::Selectable(hotReloadText.c_str()))
-        {
-            SetScriptHotReloadEnabled(!hotReloadEnabled);
-            WriteEngineConfig();
-        }
-        
         if (ImGui::Selectable("Write Config"))
             WriteEngineConfig();
         //if (ImGui::Selectable("Import Scene"))

@@ -39,8 +39,7 @@ Your game project should be structured like:
 ```
 MyGame/
 ├── MyGame.oct      # Project file
-├── Assets/         # Game assets (textures, models, sounds, etc.)
-└── Scripts/        # Lua scripts (optional)
+└── Assets/         # Game assets (textures, models, sounds, etc.)
 ```
 
 ## Usage Examples

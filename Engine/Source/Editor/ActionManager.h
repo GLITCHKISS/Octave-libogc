@@ -76,7 +76,6 @@ public:
     void ResetUndoRedo();
     void ExileNode(NodePtr node);
     void RestoreExiledNode(NodePtr node);
-    void GatherScriptFiles(const std::string& dir, std::vector<std::string>& outFiles);
 
 protected:
 
@@ -85,11 +84,6 @@ protected:
 
     void GenerateEmbeddedAssetFiles(
         std::vector<std::pair<AssetStub*, std::string> >& assets,
-        const char* headerPath,
-        const char* sourcePath);
-
-    void GenerateEmbeddedScriptFiles(
-        std::vector<std::string> files,
         const char* headerPath,
         const char* sourcePath);
 
@@ -109,7 +103,6 @@ public:
     void SaveSelectedAsset();
     void DeleteSelectedNodes();
     void DeleteNode(Node* node);
-    void RunScript();
     void ImportAsset();
     Asset* ImportAsset(const std::string& path);
     void ImportCamera(const CameraImportOptions& options);

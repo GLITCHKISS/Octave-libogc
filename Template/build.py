@@ -1,5 +1,5 @@
 """OctTemplate's own build step: DolphinWorks runs this on every Build, after it has converted Raw/ into assets and
-before Octave packages the game -- for what the game makes for itself (data as Lua tables, pictures cut or
+before Octave packages the game -- for what the game makes for itself (data as C++ tables, pictures cut or
 recoloured, levels from a file...).
 
     PROJECT   this project's folder (also the working folder)

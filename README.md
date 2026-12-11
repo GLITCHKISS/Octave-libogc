@@ -13,8 +13,6 @@ Octave-libogc is a fork of the [Octave 3D Game Engine](https://github.com/mholtk
 
 [Tutorial Video](https://youtu.be/0CHLn0ie-DY)
 
-[Lua Documentation](Documentation/Lua/README.md)
-
 [Editor Hotkeys](Documentation/Info/Editor.md)
 
 **Check out the Releases page for precompiled standalone builds.**
@@ -53,7 +51,7 @@ Instructions for building from source below.
 5. Switch to the DebugEditor solution configuration.
 6. Set the Standalone project as the Startup Project.
 7. In the debug settings for Standalone, change the working directory to $(SolutionDir).
-8. Build and run Standalone. This is the standalone level editor if you were making a game with Lua script only.
+8. Build and run Standalone. This is the standalone level editor.
 
 ## Linux Compiling
 

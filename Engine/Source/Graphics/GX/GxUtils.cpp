@@ -726,8 +726,8 @@ static void BindGxProgram(MaterialLite* material, const GxProgram& program, bool
         const uint8_t* c = program.mKonstColors[k];
         GX_SetTevKColor(GX_KCOLOR0 + k, { c[0], c[1], c[2], c[3] });
     }
-    // (channel 0's material colour tinted by the material's own colour and opacity -- white and 1 unless a script
-    //  changes them -- so a program can be faded or tinted per material from Lua, as any other material)
+    // (channel 0's material colour tinted by the material's own colour and opacity -- white and 1 unless the game
+    //  changes them -- so a program can be faded or tinted per material, as any other material)
     glm::vec4 tint = material->GetColor();
     tint.a *= material->GetOpacity();
     for (uint32_t i = 0; i < 2; ++i)
@@ -1187,7 +1187,7 @@ static void ApplyMaterialCull(CullMode cullMode)
     }
 }
 
-// COMPACT UNLIT MESHES (opt in: GFX_SetCompactUnlitMeshes, from Lua Renderer.SetCompactUnlitMeshes).
+// COMPACT UNLIT MESHES (opt in: GFX_SetCompactUnlitMeshes).
 // A mesh with vertex colours and an unlit, untextured material draws with its colours and
 // nothing else, yet it was kept as 44 bytes a vertex (normal, two sets of texture coordinates)
 // and 10 bytes a triangle corner in its display list. Compact, it is 16 and 4: a GameCube stage's
@@ -1206,7 +1206,7 @@ bool GFX_GetCompactUnlitMeshes()
     return sCompactUnlitMeshes;
 }
 
-// QUANTIZED MESHES (opt in: GFX_SetQuantizedMeshes, from Lua Renderer.SetQuantizedMeshes). A lit,
+// QUANTIZED MESHES (opt in: GFX_SetQuantizedMeshes). A lit,
 // textured mesh with no vertex colours and no triangle collision is kept in the GameCube's own
 // compressed vertex formats, as its games kept their models: positions as 16-bit fixed point (the
 // fraction bits chosen per mesh from its extent: a model a few units across gets 1/4096 of a unit or

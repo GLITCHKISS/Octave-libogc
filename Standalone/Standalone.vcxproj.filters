@@ -24,15 +24,9 @@
     <ClCompile Include="Generated\EmbeddedAssets.cpp">
       <Filter>Generated</Filter>
     </ClCompile>
-    <ClCompile Include="Generated\EmbeddedScripts.cpp">
-      <Filter>Generated</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Generated\EmbeddedAssets.h">
-      <Filter>Generated</Filter>
-    </ClInclude>
-    <ClInclude Include="Generated\EmbeddedScripts.h">
       <Filter>Generated</Filter>
     </ClInclude>
     <ClInclude Include="resource.h">

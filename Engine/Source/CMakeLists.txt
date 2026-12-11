@@ -58,7 +58,6 @@ set(COMMON_DEPS
     ${PLATFORM_DEPS}
     imgui
     irrxml
-    lua
     BulletCollision
     BulletDynamics
     Recast

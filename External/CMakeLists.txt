@@ -13,8 +13,6 @@ set(INSTALL_LIBS OFF)
 set(INSTALL_CMAKE_FILES OFF)
 add_subdirectory(bullet3)
 
-add_subdirectory(Lua)
-
 add_subdirectory(Imgui)
 
 add_subdirectory(ImGuizmo)

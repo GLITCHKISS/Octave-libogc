@@ -82,24 +82,24 @@ default one. Find the game's nodes from the first frame on.
 Things to know:
 
 - A long stall in the loader (a big asset finishing on the main thread) can still hold a frame up.
-  Scripts that cap their own time step should allow a bigger one.
+  Game code that caps its own time step should allow a bigger one.
 - The first frame still runs every node's `Start` at once, after the screen is down. Have the
-  default scene's scripts find their assets loaded already -- in the scene, or loaded in
+  default scene's nodes find their assets loaded already -- in the scene, or loaded in
   `OctPostInitialize` -- not read off the disc in `Start`.
 - Long work of a project's own on the loading screen can keep it moving the same way: call
   `Renderer::Get()->LoadingHeartbeat()` between steps (it draws only when one is due, and only while
   a loading scene is up).
-- Its scripts run inside a load. Have them load what they need in `Start` (or have it in the scene),
+- Its nodes run inside a load. Have them load what they need in `Start` (or have it in the scene),
   not every tick, and start nothing that should outlive the scene -- a looping sound keeps playing
   after its node is gone.
 - It needs its own camera.
 
 ## Loading a scene later
 
-A script can load another scene behind the same loading scene -- a title screen starting a level:
+The game can load another scene behind the same loading scene -- a title screen starting a level:
 
-```lua
-Engine.LoadSceneWithLoadingScreen("SC_Level1")
+```cpp
+LoadSceneWithLoadingScreen("SC_Level1");   // Engine.h
 ```
 
 At the start of the next frame the loading scene replaces the current one, whatever nothing holds any more is
