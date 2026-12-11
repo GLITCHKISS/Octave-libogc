@@ -24,10 +24,6 @@
 #include "RenderPassCache.h"
 #include "PostProcessChain.h"
 
-#if PLATFORM_LINUX
-#include <xcb/xcb.h>
-#include <vulkan/vulkan_xcb.h>
-#endif
 
 struct EngineState;
 class World;

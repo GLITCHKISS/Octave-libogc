@@ -36,16 +36,8 @@ Platform GetPlatform()
 {
 #if PLATFORM_WINDOWS
     return Platform::Windows;
-#elif PLATFORM_LINUX
-    return Platform::Linux;
-#elif PLATFORM_ANDROID
-    return Platform::Android;
 #elif PLATFORM_GAMECUBE
     return Platform::GameCube;
-#elif PLATFORM_WII
-    return Platform::Wii;
-#elif PLATFORM_3DS
-    return Platform::N3DS;
 #else
     return Platform::Count;
 #endif
@@ -53,9 +45,7 @@ Platform GetPlatform()
 
 bool IsPlatformConsole(Platform platform)
 {
-    return platform == Platform::GameCube ||
-        platform == Platform::Wii ||
-        platform == Platform::N3DS;
+    return platform == Platform::GameCube;
 }
 
 std::string StringToLower(const std::string& str)
@@ -485,11 +475,7 @@ const char* GetPlatformString(Platform platform)
     switch (platform)
     {
     case Platform::Windows: retString = "Windows"; break;
-    case Platform::Linux: retString = "Linux"; break;
-    case Platform::Android: retString = "Android"; break;
     case Platform::GameCube: retString = "GameCube"; break;
-    case Platform::Wii: retString = "Wii"; break;
-    case Platform::N3DS: retString = "3DS"; break;
     default: break;
     }
 

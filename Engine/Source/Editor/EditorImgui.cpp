@@ -51,8 +51,6 @@
 
 #if PLATFORM_WINDOWS
 #include "backends/imgui_impl_win32.cpp"
-#elif PLATFORM_LINUX
-#include "imgui_impl_xcb.h"
 #endif
 
 
@@ -2305,14 +2303,8 @@ static void DrawPackageMenu()
 
     //if (ImGui::BeginPopup("PackagePopup"))
     //{
-    // This fork targets libogc's GameCube: assets are packaged into the disc image and read from
-    // the SD card or the disc. Windows is offered beside it for projects that are also, or only,
-    // a desktop game; the rest of upstream's list (Linux, Android, Wii, 3DS, the embedded builds)
-    // stays out. BuildData()'s Windows path was never removed, only this entry.
-#if PLATFORM_WINDOWS
-    if (ImGui::MenuItem("Windows"))
-        am->BuildData(Platform::Windows, false);
-#endif
+    // This fork targets libogc's GameCube only: assets are packaged into the disc image and read
+    // from the SD card or the disc.
     if (ImGui::MenuItem("GameCube (SD/DVD)"))
         am->BuildData(Platform::GameCube, false);
 
@@ -4210,8 +4202,8 @@ static void DrawViewportPanel()
         }
 
         // Cook-time optimisation settings, and the home for any that follow. The texture ones
-        // below are gated in Texture.cpp on GameCube / Wii / 3DS, so they do not touch a desktop
-        // build -- which the menu name no longer says, hence the note inside it. All of these
+        // below are gated in Texture.cpp on the GameCube, so they do not touch the editor's own
+        // assets -- which the menu name no longer says, hence the note inside it. All of these
         // were previously reachable only by hand-editing Config.ini.
         if (ImGui::BeginMenu("Optimization"))
         {
@@ -4219,7 +4211,7 @@ static void DrawViewportPanel()
             static int32_t sLqMaxSize = GetEngineConfig()->mLqMaxTextureSize;
             static bool sLqMips = GetEngineConfig()->mLqEnableMipMaps;
 
-            ImGui::TextDisabled("GameCube / Wii / 3DS builds only");
+            ImGui::TextDisabled("GameCube builds only");
             ImGui::Separator();
 
             ImGui::SliderInt("Step Down", &sLqDownsample, 1, 4);

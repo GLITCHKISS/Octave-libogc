@@ -130,16 +130,6 @@ void SYS_Initialize()
     engine.mWindowWidth = rmode->fbWidth;
     engine.mWindowHeight = rmode->efbHeight;
 
-#if PLATFORM_WII
-    int32_t aspectRatio = CONF_GetAspectRatio();
-    if (aspectRatio == CONF_ASPECT_16_9)
-    {
-        // On the Wii, if the TV is a 16:9 aspect ratio, then we still render
-        // to the 640x480 framebuffer, but it will be stretched to fill the whole screen.
-        // So save off an aspect ratio scale that we can use to adjust the camera's aspect ratio.
-        engine.mAspectRatioScale = (16.0f / 9.0f) / (4.0f / 3.0f);
-    }
-#endif
 
     // allocate 2 framebuffers for double buffering
     system.mFrameBuffers[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
@@ -1834,9 +1824,6 @@ std::vector<MemoryStat> SYS_GetMemoryStats()
 
     uint64_t mainBytes = SYS_GetArena1Size();
 
-#if PLATFORM_WII
-    mainBytes += SYS_GetArena2Size();
-#endif
 
     {
         MemoryStat stat;
@@ -2077,25 +2064,6 @@ bool SYS_ReadSave(const char* saveName, Stream& outStream)
     // This needs to be different between GameCube and Wii, since GameCube uses memory cards and Wii uses SD cards.
     bool success = false;
 
-#if PLATFORM_WII
-    if (GetEngineState()->mProjectDirectory != "")
-    {
-        if (SYS_DoesSaveExist(saveName))
-        {
-            std::string savePath = GetEngineState()->mProjectDirectory + "Saves/" + saveName;
-            outStream.ReadFile(savePath.c_str(), false);
-            success = true;
-        }
-        else
-        {
-            LogError("Failed to read save.");
-        }
-    }
-    else
-    {
-        LogError("Failed to read save. Project directory is unset.");
-    }
-#else
 
     LogDebug("READ SAVE");
     MountMemoryCard();
@@ -2128,7 +2096,6 @@ bool SYS_ReadSave(const char* saveName, Stream& outStream)
             CARD_Close(&cardFile);
         }
     }
-#endif
 
     return success;
 }
@@ -2137,42 +2104,6 @@ bool SYS_WriteSave(const char* saveName, Stream& stream)
 {
     CardQuiet quiet;
     bool success = false;
-#if PLATFORM_WII
-    
-    if (GetEngineState()->mProjectDirectory != "")
-    {
-        std::string saveDir = GetEngineState()->mProjectDirectory + "Saves";
-
-        // In the embedded case, might need to create a Project directory
-        if (!DoesDirExist(GetEngineState()->mProjectDirectory.c_str()))
-        {
-            SYS_CreateDirectory(GetEngineState()->mProjectDirectory.c_str());
-        }
-        
-        bool saveDirExists = DoesDirExist(saveDir.c_str());
-
-        if (!saveDirExists)
-        {
-            saveDirExists = SYS_CreateDirectory(saveDir.c_str());
-        }
-
-        if (saveDirExists)
-        {
-            std::string savePath = saveDir + "/" + saveName;
-            stream.WriteFile(savePath.c_str());
-            success = true;
-            LogDebug("Save written: %s (%d bytes)", saveName, stream.GetSize());
-        }
-        else
-        {
-            LogError("Failed to open Saves directory");
-        }
-    }
-    else
-    {
-        LogError("Failed to write save");
-    }
-#else
 
     LogDebug("WRITE SAVE");
     MountMemoryCard();
@@ -2287,7 +2218,6 @@ bool SYS_WriteSave(const char* saveName, Stream& stream)
             CARD_Close(&cardFile);
         }
     }
-#endif
 
     return success;
 }
@@ -2297,21 +2227,6 @@ bool SYS_DoesSaveExist(const char* saveName)
     CardQuiet quiet;
     bool exists = false;
 
-#if PLATFORM_WII
-    if (GetEngineState()->mProjectDirectory != "")
-    {
-        std::string savePath = GetEngineState()->mProjectDirectory + "Saves/" + saveName;
-
-        FILE* file = fopen(savePath.c_str(), "rb");
-
-        if (file != nullptr)
-        {
-            exists = true;
-            fclose(file);
-            file = nullptr;
-        }
-    }
-#else
 
     LogDebug("CHECK SAVE");
     MountMemoryCard();
@@ -2327,7 +2242,6 @@ bool SYS_DoesSaveExist(const char* saveName)
             CARD_Close(&cardFile);
         }
     }
-#endif
 
     return exists;
 }
@@ -2337,14 +2251,6 @@ bool SYS_DeleteSave(const char* saveName)
     CardQuiet quiet;
     bool success = false;
 
-#if PLATFORM_WII
-    if (GetEngineState()->mProjectDirectory != "")
-    {
-        std::string savePath = GetEngineState()->mProjectDirectory + "Saves/" + saveName;
-        SYS_RemoveFile(savePath.c_str());
-        success = true;
-    }
-#else
     LogDebug("DELETE SAVE");
     MountMemoryCard();
 
@@ -2357,7 +2263,6 @@ bool SYS_DeleteSave(const char* saveName)
             success = true;
         }
     }
-#endif
 
     return success;
 }

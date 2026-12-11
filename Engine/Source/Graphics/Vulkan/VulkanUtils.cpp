@@ -46,11 +46,7 @@ VkFormat ConvertPixelFormat(PixelFormat pixelFormat, bool srgb)
     case PixelFormat::RGBA5551: format = VK_FORMAT_R5G5B5A1_UNORM_PACK16; break;
     case PixelFormat::RGBA8: format = srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM; break;
 
-#if PLATFORM_ANDROID
-    case PixelFormat::CMPR: format = VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK; break;
-#else
     case PixelFormat::CMPR: format = srgb ? VK_FORMAT_BC1_RGBA_SRGB_BLOCK : VK_FORMAT_BC1_RGBA_UNORM_BLOCK; break;
-#endif
 
     case PixelFormat::R8: format = srgb ? VK_FORMAT_R8_SRGB : VK_FORMAT_R8_UNORM; break;
     case PixelFormat::R32U: format = VK_FORMAT_R32_UINT; break;
@@ -1846,15 +1842,6 @@ void DrawSkeletalMeshComp(SkeletalMesh3D* skeletalMeshComp)
 
 bool IsCpuSkinningRequired(SkeletalMesh3D* skeletalMeshComp)
 {
-#if PLATFORM_ANDROID
-    // GPU skinning is really slow on Android because of the massive vertex data size.
-    // It can be optimized for sure, but for now, just don't use it on Android.
-    // Ways to optimize:
-    // - Use one Uint for bone weights
-    // - Use different shader with only one texcoord if second isn't used.
-    // - Use variant that doesn't take bone weights and does single-bone skinning.
-    return true;
-#else
     if (skeletalMeshComp->GetSkeletalMesh() == nullptr)
     {
         return false;
@@ -1864,7 +1851,6 @@ bool IsCpuSkinningRequired(SkeletalMesh3D* skeletalMeshComp)
         return skeletalMeshComp->GetSkeletalMesh()->GetNumBones() > MAX_GPU_BONES ||
             skeletalMeshComp->GetSkeletalMesh()->GetNumMorphTargets() > 0;     // (morphed on the CPU, then skinned there)
     }
-#endif
 }
 
 void DrawShadowMeshComp(ShadowMesh3D* shadowMeshComp)

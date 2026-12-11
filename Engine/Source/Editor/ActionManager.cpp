@@ -488,7 +488,13 @@ void ActionManager::BuildData(Platform platform, bool embedded)
     bool standalone = engineState->mStandalone;
     const std::string& projectDir = engineState->mProjectDirectory;
     const std::string& projectName = engineState->mProjectName;
-    bool useRomfs = (platform == Platform::N3DS) && embedded;
+
+    // The GameCube is the only platform a game is packaged for.
+    if (platform != Platform::GameCube)
+    {
+        LogError("Packaging is for the GameCube only (asked for %s).", GetPlatformString(platform));
+        return;
+    }
 
     // A code-only project that carries its own game code (Source/ + Makefile_GCN) is
     // compiled from its own folder, even when packaging from the prebuilt editor, instead
@@ -577,7 +583,7 @@ void ActionManager::BuildData(Platform platform, bool embedded)
             // Currently either embed everything or embed nothing...
             // Embed flag on Asset does nothing, but if we want to keep that feature, then 
             // we need to load the asset if it's not loaded, add to embedded list if it's flagged and then probably unload it after.
-            if (embedded && !useRomfs)
+            if (embedded)
             {
                 embeddedAssets.push_back({ stub, packFile });
             }
@@ -656,7 +662,7 @@ void ActionManager::BuildData(Platform platform, bool embedded)
     // Generate embedded script source files. If not doing an embedded build, copy over the script folders.
     std::vector<std::string> scriptFiles;
 
-    if (embedded && !useRomfs)
+    if (embedded)
     {
         GatherScriptFiles((octaveDirectory + "Engine/Scripts/").c_str(), scriptFiles);
         GatherScriptFiles((projectDir + "/Scripts/").c_str(), scriptFiles);
@@ -668,7 +674,7 @@ void ActionManager::BuildData(Platform platform, bool embedded)
         //SYS_Exec(std::string("cp -R Engine/Scripts " + packagedDir + "Engine/Scripts").c_str());
         //SYS_Exec(std::string("cp -R " + projectDir + "Scripts " + packagedDir + projectName + "/Scripts").c_str());
 
-        if (platform != Platform::Windows && platform != Platform::Linux)
+        if (platform != Platform::Windows)
         {
             // Remove LuaPanda on consoles (it's a 148 KB file)
             SYS_RemoveFile((packagedDir + "Engine/Scripts" + "/LuaPanda.lua").c_str());
@@ -700,144 +706,14 @@ void ActionManager::BuildData(Platform platform, bool embedded)
         //SYS_Exec(copyConfigCmd.c_str());
     }
 
-    // Handle SpirV shaders on Vulkan platforms
-    // Make sure to do this before copying everything to "assets/" directory in the Android build.
-    if (platform == Platform::Windows ||
-        platform == Platform::Linux ||
-        platform == Platform::Android)
-    {
-        // Compile shaders
-#if PLATFORM_WINDOWS
-        SYS_Exec(("cd \"" + octaveDirectory + "Engine/Shaders/GLSL\" && \"./compile.bat\"").c_str());
-#else
-        SYS_Exec(("cd " + octaveDirectory + "Engine/Shaders/GLSL && \"./compile.sh\"").c_str());
-#endif
-
-        // Then copy over the binaries.
-        CreateDir((packagedDir + "Engine/Shaders/").c_str());
-        CreateDir((packagedDir + "Engine/Shaders/GLSL/").c_str());
-
-        SYS_CopyDirectory((octaveDirectory+"Engine/Shaders/GLSL/bin/").c_str(), (packagedDir + "Engine/Shaders/GLSL/bin/").c_str());
-        //SYS_Exec(std::string("cp -R Engine/Shaders/GLSL/bin " + packagedDir + "Engine/Shaders/GLSL/bin").c_str());
-    }
-
-    // If we are running a 3DS build, copy all the packaged data to the
-    // Intermediate/Romfs directory.
-    // Clear existing Romfs directory first.
-    std::string intermediateDir = standalone ? octaveDirectory+"Standalone/Intermediate" : (projectDir + "/Intermediate");
-    std::string romfsDir = intermediateDir + "/Romfs";
-    RemoveDir(romfsDir.c_str());
-    CreateDir(intermediateDir.c_str());
-    CreateDir(romfsDir.c_str());
-
-    if (useRomfs)
-    {
-    #if PLATFORM_WINDOWS
-        SYS_CopyDirectoryRecursive(packagedDir.c_str(), romfsDir.c_str());
-    #else
-        SYS_Exec(std::string("cp -R " + packagedDir + "/* " + romfsDir).c_str());
-    #endif
-    }
+    std::string buildProjDir = standalone ? octaveDirectory+"Standalone/" : projectDir;
 
     // ( ) Run the makefile to compile the game.
-    bool needCompile = true;
-    std::string prebuiltExeName = (platform == Platform::Windows) ? "Octave.exe" : "Octave.elf";
-
-    // If packaging for Windows or Linux in standalone editor, we can use the existing octave executables.
-    // But in headless mode, always compile since we're doing a full build.
-    //
-    // Not on Windows in this fork. Upstream ships the game runtime as Octave.exe beside the
-    // editor, so "is there an Octave.exe here" means "there is a runtime to reuse". Here the
-    // Octave.exe beside the editor IS the editor (the ReleaseEditor build, copied to the root to
-    // be run from), so reusing it would package the editor as the game. Windows always builds
-    // the Release|x64 runtime instead: through the solution it is incremental, a few seconds
-    // when nothing has changed, and the runtime can then never be a stale one either.
-    if (standalone && !IsHeadless() && platform == Platform::Linux)
-    {
-        needCompile = !SYS_DoesFileExist(prebuiltExeName.c_str(), false);
-    }
-
-    std::string buildProjName = standalone ? "Standalone" : projectName;
-    std::string buildProjDir = standalone ? octaveDirectory+"Standalone/" : projectDir;
-    std::string buildDstExeName = standalone ? "Octave" : projectName;
-
-    bool useSteam = GetEngineConfig()->mPackageForSteam;
-
-    if (needCompile)
     {
         LogDebug("Compiling game executable.");
 
-        if (platform == Platform::Windows)
         {
-            // If devenv can't be found, add it to your PATH
-            // My devenv for VS2017 community was found here:
-            // C:\Program Files (x86)\Microsoft Visual Studio\2017\Community\Common7\IDE
-
-            std::string solutionPath = "Octave.sln";
-            if (engineState->mSolutionPath != "")
-            {
-                solutionPath = engineState->mSolutionPath;
-            }
-
-            if (GetDevenvPath() == "")
-            {
-                LogError("Visual Studio was not found (External/vswhere/vswhere.exe), so the Windows runtime cannot be built.");
-            }
-
-            std::string devenvCmd = "\"" + GetDevenvPath();
-            if (useSteam)
-            {
-                devenvCmd += std::string(" ") + solutionPath + " /Build \"ReleaseSteam|x64\" /Project " + buildProjName;
-            }
-            else
-            {
-                devenvCmd += std::string(" ") + solutionPath + " /Build \"Release|x64\" /Project " + buildProjName;
-            }
-            devenvCmd += "\"";
-
-            SYS_Exec(devenvCmd.c_str());
-        }
-        else if (platform == Platform::Android)
-        {
-            // Copy contents of Packaged/Android folder into Android/app/src/main/assets folder so they get put into the APK.
-            std::string androidAssetsDir = buildProjDir + "Android/app/src/main/assets/";
-            if (!DoesDirExist(androidAssetsDir.c_str()))
-            {
-                CreateDir(androidAssetsDir.c_str());
-            }
-            SYS_CopyDirectory(packagedDir.c_str(), androidAssetsDir.c_str());
-            //SYS_Exec(std::string("cp -R " + packagedDir + "/* " + androidAssetsDir).c_str());
-
-            // Invoke the gradle build
-            std::string gradleDir = buildProjDir + "Android/";
-#if PLATFORM_WINDOWS
-            std::string gradleCmd = "cd " + gradleDir + " && gradlew.bat assembleRelease";
-#else
-            std::string gradleCmd = "cd " + gradleDir + " && \"./gradlew assembleRelease\"";
-#endif
-            SYS_Exec(gradleCmd.c_str());
-
-            // Rename the executable
-            std::string srcExeName = StringToLower(buildProjName);
-            srcExeName += "-release.apk";
-
-            std::string dstExeName = buildDstExeName + ".apk";
-
-            std::string renameCmd = std::string("mv ") + buildProjDir + "/Android/app/build/outputs/apk/release/" + srcExeName + " " + buildProjDir + "/Android/app/build/outputs/apk/release/" + dstExeName;
-            SYS_Exec(renameCmd.c_str());
-        }
-        else
-        {
-            std::string makefilePath = "Makefile_";
-
-            switch (platform)
-            {
-            case Platform::Linux: makefilePath += "Linux_Game"; break;
-            case Platform::GameCube: makefilePath += "GCN"; break;
-            case Platform::Wii: makefilePath += "Wii"; break;
-            case Platform::N3DS: makefilePath += "3DS"; break;
-            default: OCT_ASSERT(0); break;
-            }
+            std::string makefilePath = "Makefile_GCN";
 
             std::string srcMakefile = buildProjDir  + makefilePath;
             std::string tmpMakefile = buildProjDir + "Makefile_TEMP";
@@ -861,19 +737,6 @@ void ActionManager::BuildData(Platform platform, bool embedded)
             // Make a copy of the makefile so we can change the app name and things like that
             SYS_CopyFile(srcMakefile.c_str(), tmpMakefile.c_str());
 
-            // This is fragile, but we're going to modify the temp makefile to compile
-            // the way we need to for a given platform.
-            if (platform == Platform::N3DS)
-            {
-                ReplaceStringInFile(tmpMakefile, "OctaveApp", projectName);
-                ReplaceStringInFile(tmpMakefile, "$(CURDIR)/Makefile_3DS", "$(CURDIR)/Makefile_TEMP");
-
-                //if (!useRomfs)
-                //{
-                //    ReplaceStringInFile(tmpMakefile, "ROMFS :=", "#ROMFS :=");
-                //}
-            }
-
             // Copy Source folder from Standalone if it doesn't exist in project
             std::string projSourceDir = buildProjDir + "Source";
             if (!DoesDirExist(projSourceDir.c_str()))
@@ -894,9 +757,6 @@ void ActionManager::BuildData(Platform platform, bool embedded)
             SYS_CopyFile(scriptHeaderPath.c_str(), (buildProjDir + "Generated/EmbeddedScripts.h").c_str());
             SYS_CopyFile(scriptSourcePath.c_str(), (buildProjDir + "Generated/EmbeddedScripts.cpp").c_str());
 
-
-
-
             std::string makeCmd = std::string("make -C ") + (buildProjDir) + " -f Makefile_TEMP -j 12";
             SYS_Exec(makeCmd.c_str());
 
@@ -904,68 +764,19 @@ void ActionManager::BuildData(Platform platform, bool embedded)
             SYS_RemoveFile(tmpMakefile.c_str());
             //SYS_Exec(std::string("rm " + tmpMakefile).c_str());
 
-            if (platform == Platform::Linux)
-            {
-                // Strip out debug symbols to keep the file size small.
-                std::string exeName = standalone ? "Octave" : projectName;
-                std::string stripCmd = std::string("strip --strip-debug ") + buildProjDir + "Build/Linux/" + exeName + ".elf";
-                SYS_Exec(stripCmd.c_str());
-            }
-          
         }
-    }
-    else
-    {
-        LogDebug("Reusing pre-compiled game executable.");
-        // When running the standalone editor, we don't need to compile 
-        // (unless we are embeddeding assets into the executable).
-        // But we do need to copy over the Octave.exe and ideally rename it to the project name to make it more official :)
     }
 
     // ( ) Copy the executable into the Packaged folder.
-    std::string exeSrc = buildProjDir + "/Build/";
-
-    if (platform == Platform::Android)
-    {
-        exeSrc = buildProjDir;
-    }
-
-    switch (platform)
-    {
-    case Platform::Windows:exeSrc += (useSteam ? "Windows/x64/ReleaseSteam/" : "Windows/x64/Release/"); break;
-    case Platform::Linux: exeSrc += "Linux/"; break;
-    case Platform::Android: exeSrc += "Android/app/build/outputs/apk/release/"; break;
-    case Platform::GameCube: exeSrc += "GCN/"; break;
-    case Platform::Wii: exeSrc += "Wii/"; break;
-    case Platform::N3DS: exeSrc += "3DS/"; break;
-    default: OCT_ASSERT(0); break;
-    }
+    std::string exeSrc = buildProjDir + "/Build/GCN/";
 
     std::string exeNameBase = standalone ? "Octave" : projectName;
     std::string exeName = exeNameBase;
 
-    std::string extension = ".exe";
-
-    switch (platform)
-    {
-    case Platform::Windows: extension = ".exe"; break;
-    case Platform::Linux: extension = ".elf"; break;
-    case Platform::Android: extension = ".apk"; break;
-    case Platform::GameCube: extension = ".dol"; break;
-    case Platform::Wii: extension = ".dol"; break;
-    case Platform::N3DS: extension = ".3dsx"; break;
-    default: OCT_ASSERT(0); break;
-    }
+    std::string extension = ".dol";
 
     exeName += extension;
     exeSrc += exeName;
-
-    if (!needCompile)
-    {
-        // Override exe path for uncompiled standalone builds
-        exeSrc = prebuiltExeName;
-    }
-
 
     SYS_CopyDirectory(exeSrc.c_str(), packagedDir.c_str());
 
@@ -978,30 +789,6 @@ void ActionManager::BuildData(Platform platform, bool embedded)
         SYS_MoveFile((packagedDir + "Octave" + extension).c_str(), (packagedDir + projectName + extension).c_str());
         //std::string renameCmd = std::string("mv ") + packagedDir + "Octave" + extension + " " + packagedDir + projectName + extension;
         //SYS_Exec(renameCmd.c_str());
-    }
-
-    if (platform == Platform::Windows && useSteam)
-    {
-        // (1) Copy over redistributable DLL
-        SYS_CopyDirectory((projectDir + (standalone ? "../" : "../Octave/") + "External/Steam/redistributable_bin/win64/steam_api64.dll").c_str(), packagedDir.c_str());
-        //std::string cpSteamDllCmd1 = std::string("cp ") + projectDir + (standalone ? "../" : "../Octave/") + "External/Steam/redistributable_bin/win64/steam_api64.dll " + packagedDir;
-        //SYS_Exec(cpSteamDllCmd1.c_str());
-
-        // (2) Create a steam_appid.txt with 480
-        Stream idStream;
-        const char* txtId = "480";
-        idStream.WriteBytes((uint8_t*)txtId, (uint32_t)strlen(txtId));
-        idStream.WriteFile((packagedDir + "steam_appid.txt").c_str());
-    }
-
-    if (platform == Platform::Windows)
-    {
-        // SDL2.dll, for game controllers of every kind (Input_Windows.cpp loads it if it is there)
-        std::string sdlDll = octaveDirectory + "External/SDL2/lib/win64/SDL2.dll";
-        if (SYS_DoesFileExist(sdlDll.c_str(), false))
-        {
-            SYS_CopyDirectory(sdlDll.c_str(), packagedDir.c_str());
-        }
     }
 
     // Verify that the executable exists in the packaged directory
@@ -1092,26 +879,8 @@ void ActionManager::PrepareRelease()
 {
     // Make sure to change the OCTAVE_VERSION definition in Constants.h first.
 
-    // [ ] Package the project for current platform
-    std::string platformName = "";
-#if PLATFORM_WINDOWS
-    ActionManager::Get()->BuildData(Platform::Windows, false);
-    platformName = "Windows";
-#else
-    ActionManager::Get()->BuildData(Platform::Linux, false);
-    platformName = "Linux";
-
-    // On Linux, make the editor too, in case we are using a cmake-build
-    SYS_Exec("make -j 12 -C Standalone -f Makefile_Linux_Editor");
-#endif
-
     // [ ] Destroy/Create directory in CWD for release
-    const char* homePath = nullptr;
-#if PLATFORM_WINDOWS
-    homePath = getenv("USERPROFILE");
-#else
-    homePath = getenv("HOME");
-#endif
+    const char* homePath = getenv("USERPROFILE");
     OCT_ASSERT(homePath != nullptr);
     LogDebug("Home path = %s", homePath);
 
@@ -1126,45 +895,14 @@ void ActionManager::PrepareRelease()
     SYS_Exec(cleanCmd.c_str());
 
     // [ ] Copy this exectubable (Release Editor) to the staging directory, rename to OctaveEditor
-#if PLATFORM_WINDOWS
     std::string cpEditorCmd = std::string("cp Standalone/Build/Windows/x64/ReleaseEditor/Octave.exe ") + stagingDir + "/OctaveEditor.exe";
-#else
-    std::string cpEditorCmd = std::string("cp Standalone/Build/Linux/OctaveEditor.elf ") + stagingDir;// + std::string("OctaveEditor");
-#endif
 
     SYS_Exec(cpEditorCmd.c_str());
 
-    // [ ] Copy the packaged platform's Octave exe to the staging directory
-#if PLATFORM_WINDOWS
-    std::string cpGameCmd = std::string("cp Standalone/Build/Windows/x64/Release/Octave.exe ") + stagingDir;
-#else
-    std::string cpGameCmd = std::string("cp Standalone/Build/Linux/Octave.elf ") + stagingDir;// + std::string("Octave");
-#endif
-
-    SYS_Exec(cpGameCmd.c_str());
-
-#if PLATFORM_LINUX
-    // Strip out debug symbols to keep the file size small.
-    std::string stripEditorCmd = std::string("strip --strip-debug ") + stagingDir + "OctaveEditor.elf";
-    SYS_Exec(stripEditorCmd.c_str());
-    std::string stripCmd = std::string("strip --strip-debug ") + stagingDir + "Octave.elf";
-    SYS_Exec(stripCmd.c_str());
-#endif
-
     // Compile shaders
-#if PLATFORM_WINDOWS
     SYS_Exec("cd Engine/Shaders/GLSL && \"./compile.bat\"");
     std::string shadersCmd = "cd " + stagingDir + "/Engine/Shaders/GLSL && \"./compile.bat\"";
-#else
-    std::string shadersCmd = "cd " + stagingDir + "/Engine/Shaders/GLSL && \"./compile.sh\"";
-#endif
     SYS_Exec(shadersCmd.c_str());
-
-    // Remove git submodules
-    std::string rmBulletSubmodule = std::string("rm -rf ") + stagingDir + "/External/bullet3";
-    SYS_Exec(rmBulletSubmodule.c_str());
-    std::string rmAssimpSubmodule = std::string("rm -rf ") + stagingDir + "/External/assimp";
-    SYS_Exec(rmAssimpSubmodule.c_str());
 
     // Delete all dot files
     std::string deleteGitCmd = std::string("find ") + stagingDir + " -name '.*' -exec rm -rf \"{}\" \\;";
@@ -2067,22 +1805,10 @@ void ActionManager::CreateNewProject(const char* folderPath, bool cpp)
             assetsFolder = subProjFolder + "Assets";
             scriptsFolder = subProjFolder + "Scripts";
 
-            // Copy Makefiles and replace "Octave"
-            CopyFileAndReplaceString(standaloneDir + "Makefile_3DS", subProjFolder + "Makefile_3DS", "Octave", newProjName);
-            ReplaceStringInFile(subProjFolder + "Makefile_3DS", "../Engine", "../Octave/Engine");
-            ReplaceStringInFile(subProjFolder + "Makefile_3DS", "../External", "../Octave/External");
+            // Copy the GameCube makefile and replace "Octave"
             CopyFileAndReplaceString(standaloneDir + "Makefile_GCN", subProjFolder + "Makefile_GCN", "Octave", newProjName);
             ReplaceStringInFile(subProjFolder + "Makefile_GCN", "../Engine", "../Octave/Engine");
             ReplaceStringInFile(subProjFolder + "Makefile_GCN", "../External", "../Octave/External");
-            CopyFileAndReplaceString(standaloneDir + "Makefile_Wii", subProjFolder + "Makefile_Wii", "Octave", newProjName);
-            ReplaceStringInFile(subProjFolder + "Makefile_Wii", "../Engine", "../Octave/Engine");
-            ReplaceStringInFile(subProjFolder + "Makefile_Wii", "../External", "../Octave/External");
-            CopyFileAndReplaceString(standaloneDir + "Makefile_Linux_Game", subProjFolder + "Makefile_Linux_Game", "Octave", newProjName);
-            ReplaceStringInFile(subProjFolder + "Makefile_Linux_Game", "../Engine", "../Octave/Engine");
-            ReplaceStringInFile(subProjFolder + "Makefile_Linux_Game", "../External", "../Octave/External");
-            CopyFileAndReplaceString(standaloneDir + "Makefile_Linux_Editor", subProjFolder + "Makefile_Linux_Editor", "Octave", newProjName);
-            ReplaceStringInFile(subProjFolder + "Makefile_Linux_Editor", "../Engine", "../Octave/Engine");
-            ReplaceStringInFile(subProjFolder + "Makefile_Linux_Editor", "../External", "../Octave/External");
 
             // Copy and replace Standalone.vcxproj/filters and replace "Standalone" 
             CopyFileAndReplaceString(standaloneDir + "Standalone.vcxproj", subProjFolder + newProjName + ".vcxproj", "Standlone", newProjName);
@@ -2098,9 +1824,6 @@ void ActionManager::CreateNewProject(const char* folderPath, bool cpp)
             CpyDir(standaloneDir + "Source", subProjFolder + "Source");
             ReplaceStringInFile(subProjFolder + "Source/Main.cpp", "Octave", newProjName);
             ReplaceStringInFile(subProjFolder + "Source/Main.cpp", "config.mStandalone = true", "config.mStandalone = false");
-
-            // Copy android files (whatevers in git, exclude .cxx and build)
-            CpyDirWithExclusions(standaloneDir + "Android/", subProjFolder + "Android/", { "Build", "build", "Intermediate", ".gradle", ".cxx", ".vs", ".git", "imgui.ini", "assets"});
 
 #if 0
             // Create a symlink to the Octave directory

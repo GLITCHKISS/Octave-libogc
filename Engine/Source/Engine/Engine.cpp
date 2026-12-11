@@ -269,11 +269,7 @@ void ForceLinkage()
 Platform StringToPlatform(const char* str)
 {
     if (strcmp(str, "Windows") == 0) return Platform::Windows;
-    if (strcmp(str, "Linux") == 0) return Platform::Linux;
-    if (strcmp(str, "Android") == 0) return Platform::Android;
     if (strcmp(str, "GameCube") == 0) return Platform::GameCube;
-    if (strcmp(str, "Wii") == 0) return Platform::Wii;
-    if (strcmp(str, "3DS") == 0) return Platform::N3DS;
     return Platform::Count;  // Invalid
 }
 
@@ -327,10 +323,6 @@ void ReadCommandLineArgs(int32_t argc, char** argv)
         else if (strcmp(argv[i], "-play") == 0)
         {
             sEngineConfig.mPlayOnStart = true;
-        }
-        else if (strcmp(argv[i], "-packageForSteam") == 0)
-        {
-            sEngineConfig.mPackageForSteam = true;
         }
         else if (strcmp(argv[i], "-linearColorSpace") == 0)
         {
@@ -771,10 +763,6 @@ bool Initialize()
 
     sWorlds.push_back(new World());
 
-#if PLATFORM_3DS
-    // So far only 3DS can support a second screen and we have a one-world-per-screen setup.
-    sWorlds.push_back(new World());
-#endif
 
 
     Maths::SeedRand((uint32_t)SYS_GetTimeMicroseconds());
@@ -1592,7 +1580,6 @@ void WriteEngineConfig(std::string path)
         fprintf(configIni, "Fullscreen=%d\n", sEngineConfig.mFullscreen);
         fprintf(configIni, "ValidateGraphics=%d\n", sEngineConfig.mValidateGraphics);
         fprintf(configIni, "LinearColorSpace=%d\n", sEngineConfig.mLinearColorSpace);
-        fprintf(configIni, "PackageForSteam=%d\n", sEngineConfig.mPackageForSteam);
         fprintf(configIni, "UseAssetRegistry=%d\n", sEngineConfig.mUseAssetRegistry);
         fprintf(configIni, "Logging=%d\n", sEngineConfig.mLogging);
         fprintf(configIni, "LogToFile=%d\n", sEngineConfig.mLogToFile);
@@ -1711,8 +1698,6 @@ void ReadEngineConfig(std::string path)
                 sEngineConfig.mValidateGraphics = strToBool(value);
             else if (keyStr == "LinearColorSpace")
                 sEngineConfig.mLinearColorSpace = strToBool(value);
-            else if (keyStr == "PackageForSteam")
-                sEngineConfig.mPackageForSteam = strToBool(value);
             else if (keyStr == "UseAssetRegistry")
                 sEngineConfig.mUseAssetRegistry = strToBool(value);
             else if (keyStr == "Logging")
@@ -1773,14 +1758,10 @@ void ReadEngineConfig(std::string path)
         }
 
         // On consoles, force UseAssetRegistry=true for faster loading performance.
-        if (GetPlatform() == Platform::Android ||
-            GetPlatform() == Platform::GameCube ||
-            GetPlatform() == Platform::Wii ||
-            GetPlatform() == Platform::N3DS)
+        if (GetPlatform() == Platform::GameCube)
         {
             // Use the asset registry to make loading faster. On consoles, scanning the SD card directories
-            // can be extremely slow. Android used to require the asset registry, but I did add support for
-            // iterating over the assets directory via Java. It's still probably faster to use the asset registry though.
+            // can be extremely slow.
             sEngineConfig.mUseAssetRegistry = true;
         }
 
@@ -1838,17 +1819,6 @@ int32_t WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR pCmdL
 {
     int32_t argc = __argc;
     char** argv = __argv;
-#elif PLATFORM_ANDROID
-void android_main(struct android_app* state)
-{
-    sEngineState.mSystem.mState = state;
-
-    int32_t argc = 0;
-    char** argv = nullptr;
-
-    // For now, just enable validation
-    //GetEngineConfig()->mValidateGraphics = true;
-
 #else
 int main(int argc, char** argv)
 {
@@ -1860,9 +1830,5 @@ int main(int argc, char** argv)
     GameMain(argc, argv);
 #endif
 
-#if PLATFORM_ANDROID
-    exit(0);
-#else
     return 0;
-#endif
 }

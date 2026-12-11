@@ -9,8 +9,7 @@ C++, the Vulkan SDK, devkitPro) and says how to fix what's missing:
   zipped (each is over GitHub's 100 MB a file), unzipped here;
 - the shaders (Engine/Shaders/GLSL/bin), compiled with the Vulkan SDK's glslc;
 - the editor, Octave.exe at the root (Standalone, ReleaseEditor|x64), which also packages games;
-- the GameCube engine library (Engine/Build/GCN/libEngine.a, Bullet's with it), for GameCube games;
-- the Windows game program (Standalone, Release|x64), which packaging a Windows game copies in.
+- the GameCube engine library (Engine/Build/GCN/libEngine.a, Bullet's with it), for GameCube games.
 
 Visual Studio builds two projects at a time (MSBuild /m:2, CL_MPCount=2) and make two files at a
 time, everything below normal priority, so the machine stays usable. Every step runs without a
@@ -26,8 +25,8 @@ Without the window (DolphinWorks' Engine page runs these; so can a script):
                                                          "progress" | "count" | "done", "data": [...]})
 
 The C++ toolset: the projects ask for one (their PlatformToolset), and a PC may have only an older Visual Studio
-(2022's v143 where they ask for 2026's v145). Unless --toolset names another, the editor and the Windows game program
-are built with theirs where it's installed, else with the newest installed one, passed to MSBuild in place of theirs:
+(2022's v143 where they ask for 2026's v145). Unless --toolset names another, the editor
+is built with theirs where it's installed, else with the newest installed one, passed to MSBuild in place of theirs:
 the project files stay as they are. --status lists every Visual Studio's toolsets (needs.visual_studios), the one the
 projects ask for (needs.toolset_wanted) and the one a build would use (needs.toolset).
 """
@@ -49,7 +48,6 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG_FILE = ROOT / 'builder.log'
 SHADERS = ROOT / 'Engine' / 'Shaders' / 'GLSL'
 EDITOR_BUILT = ROOT / 'Standalone' / 'Build' / 'Windows' / 'x64' / 'ReleaseEditor' / 'Octave.exe'
-RUNTIME_BUILT = ROOT / 'Standalone' / 'Build' / 'Windows' / 'x64' / 'Release' / 'Octave.exe'
 GCN_LIB = ROOT / 'Engine' / 'Build' / 'GCN' / 'libEngine.a'
 FFMPEG = ROOT / 'External' / 'ffmpeg' / 'bin'
 LOW_PRIORITY = 0x4000 | 0x08000000  # below normal, no console window (Windows)
@@ -60,7 +58,7 @@ IMPORTANT = re.compile(r'\berror(?: [A-Z]+\d+)?:|fatal error|\bError \d+\b|undef
                        r'No rule to make|ld returned|Traceback')
 # Files Visual Studio compiles for a whole build of each (measured from a fresh clone): MSBuild's
 # own count isn't knowable beforehand (the editor's sources come in through the configuration).
-FULL_BUILD = {'ReleaseEditor': 711, 'Release': 526}
+FULL_BUILD = {'ReleaseEditor': 711}
 
 
 def find_devkitpro():
@@ -323,8 +321,7 @@ class Builder:
     PARTS = (('ffmpeg', 'ffmpeg and ffprobe (External/ffmpeg/bin), unzipped: packaging needs them'),
              ('shaders', 'The shaders (Engine/Shaders/GLSL/bin)'),
              ('editor', 'The editor (Octave.exe), which also packages games'),
-             ('gcn', 'The GameCube engine library (libEngine.a)'),
-             ('runtime', 'The Windows game program (for packaging Windows games)'))
+             ('gcn', 'The GameCube engine library (libEngine.a)'))
 
     def __init__(self, root):
         self.root = root
@@ -457,7 +454,7 @@ class Builder:
         ok = any(want.values())
         if self.busy:
             return ok
-        need_vs = want['editor'] or want['runtime']
+        need_vs = want['editor']
         need_vulkan = want['shaders'] or need_vs          # the Windows build includes Vulkan's headers too
         if self.msbuild:
             wanted = wanted_toolset()
@@ -754,15 +751,9 @@ class Builder:
             self.say(f'GameCube engine library: {GCN_LIB.relative_to(ROOT).as_posix()}')
         return ok and GCN_LIB.exists()
 
-    def runtime(self):
-        if not self.msbuild_standalone('Release', 'compiling the Windows game program'):
-            return False
-        self.say(f'Windows game program: {RUNTIME_BUILT.relative_to(ROOT).as_posix()}')
-        return RUNTIME_BUILT.exists()
-
     def run_build(self, want):
         steps = [('ffmpeg', 'ffmpeg', self.ffmpeg), ('shaders', 'The shaders', self.shaders), ('editor', 'The editor', self.editor),
-                 ('gcn', 'The GameCube library', self.gcn), ('runtime', 'The Windows game program', self.runtime)]
+                 ('gcn', 'The GameCube library', self.gcn)]
         ok = True
         for key, phase, step in steps:
             if not want[key]:
@@ -799,9 +790,8 @@ class Builder:
 
 # --- without the window ------------------------------------------------------------------------
 
-# What the editor and the Windows game program don't compile: the other platforms' code. A change there
-# leaves them as they are.
-NOT_IN_EDITOR = {'Dolphin', 'GX', 'C3D', '3DS', 'Android', 'Linux'}
+# What the editor doesn't compile: the GameCube's code. A change there leaves it as it is.
+NOT_IN_EDITOR = {'Dolphin', 'GX'}
 
 
 def newest_source(folders, skip=()):
@@ -832,7 +822,7 @@ def version():
 
 def status():
     """What's built, what's stale (its source changed since) and what building needs, for --status."""
-    editor, runtime = ROOT / 'Octave.exe', RUNTIME_BUILT
+    editor = ROOT / 'Octave.exe'
     stale, everything = gcn_to_compile()
     built_here = any((ROOT / 'Engine' / 'Intermediate' / 'GCN').glob('*.o'))     # (a release's lib: no objects)
     windows_source = newest_source([ROOT / 'Engine' / 'Source', ROOT / 'Standalone' / 'Source'], NOT_IN_EDITOR)
@@ -852,8 +842,6 @@ def status():
                        'stale': git and editor.exists() and windows_source > editor.stat().st_mtime},
             'gcn': {'built': GCN_LIB.exists(), 'time': mtime(GCN_LIB),
                     'stale': built_here and stale > 0, 'to_compile': stale if built_here else None, 'files': everything},
-            'runtime': {'built': runtime.exists(), 'time': mtime(runtime),
-                        'stale': git and runtime.exists() and windows_source > runtime.stat().st_mtime},
         },
         'needs': {'msbuild': str(picked[0]) if picked else None, 'vulkan': str(find_vulkan() or '') or None,
                   'toolchain': str(devkitpro) if devkitpro else None,
@@ -881,9 +869,9 @@ class Headless(Builder):
     def missing(self, want):
         """What the parts wanted need and this PC hasn't, as sentences (the window's X rows)."""
         out = []
-        if (want['editor'] or want['runtime']) and not self.msbuild:
-            out.append('Visual Studio with "Desktop development with C++" (for the editor and the Windows game program)')
-        if (want['shaders'] or want['editor'] or want['runtime']) and not self.vulkan:
+        if want['editor'] and not self.msbuild:
+            out.append('Visual Studio with "Desktop development with C++" (for the editor)')
+        if (want['shaders'] or want['editor']) and not self.vulkan:
             out.append('the Vulkan SDK (vulkan.lunarg.com)')
         if want['gcn'] and not self.devkitpro:
             out.append('a GameCube toolchain: devkitPro with devkitPPC, or gekko-toolchain')
@@ -906,7 +894,7 @@ def headless(argv):
         emit('done', False)
         return 2
     builder = Headless(toolchain, toolset)
-    if toolset != 'auto' and builder.toolset != toolset and (want['editor'] or want['runtime']):
+    if toolset != 'auto' and builder.toolset != toolset and want['editor']:
         instead = builder.toolset or "Visual Studio's own"
         emit('line', f"toolset {toolset} isn't installed: building with {instead}", True)
     missing = builder.missing(want)

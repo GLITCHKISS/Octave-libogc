@@ -247,9 +247,7 @@ bool InstancedMesh3D::ShouldUnroll() const
         return true;
     }
 
-    if (platform == Platform::Windows ||
-        platform == Platform::Linux ||
-        platform == Platform::Android)
+    if (platform == Platform::Windows)
     {
         return false;
     }

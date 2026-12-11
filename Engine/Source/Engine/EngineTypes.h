@@ -26,14 +26,12 @@ class Node3D;
 class Node;
 
 // Platform enum moved here for use in EngineConfig
+// The GameCube is the only game target; Windows is the editor's host (and a source asset's
+// own platform). Count means "no platform": the uncooked source asset.
 enum class Platform : int
 {
     Windows,
-    Linux,
-    Android,
     GameCube,
-    Wii,
-    N3DS,
 
     Count
 };
@@ -283,7 +281,6 @@ struct EngineConfig
     bool mFullscreen = false;
     bool mValidateGraphics = false;
     bool mLinearColorSpace = false;
-    bool mPackageForSteam = false;
     bool mUseAssetRegistry = false;
     bool mLogging = true;
     bool mLogToFile = false;

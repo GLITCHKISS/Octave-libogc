@@ -18,7 +18,7 @@
 #include "Nodes/Widgets/Canvas.h"
 #include "Nodes/Widgets/Text.h"
 
-#define EMBEDDED_ENABLED (PLATFORM_DOLPHIN || PLATFORM_3DS)
+#define EMBEDDED_ENABLED (PLATFORM_DOLPHIN)
 
 #if EMBEDDED_ENABLED && __has_include("../Generated/EmbeddedAssets.h")
 #include "../Generated/EmbeddedAssets.h"

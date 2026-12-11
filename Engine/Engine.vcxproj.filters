@@ -48,35 +48,11 @@
     <Filter Include="Source Files\Editor">
       <UniqueIdentifier>{3b70c2ca-d70b-4e25-a867-def9107acb59}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Network\Linux">
-      <UniqueIdentifier>{00e51e9b-3f22-4042-aefe-1cee0c1ef284}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Input\Linux">
-      <UniqueIdentifier>{add00f1c-8cab-4fbc-9eaf-bb1e95d45899}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Audio\Linux">
-      <UniqueIdentifier>{401fdd0f-96d1-4aac-9241-13466c7a9ab8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\System\Linux">
-      <UniqueIdentifier>{0dc80790-2ff6-4535-baf7-735f46146831}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\LuaBindings">
       <UniqueIdentifier>{e328cdab-7cbd-4cd7-b36d-cd304a7a93e7}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\Engine\Assets">
       <UniqueIdentifier>{34ed2864-b921-4089-abed-1621c26ef9f0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Audio\Android">
-      <UniqueIdentifier>{e10803b1-23e8-4d48-8b3a-6b7b43f7b3bc}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Input\Android">
-      <UniqueIdentifier>{9bc64031-2f4c-4939-844b-19ce40796422}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Network\Android">
-      <UniqueIdentifier>{e4823e5d-4725-4144-8daa-71c3edbfd79c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\System\Android">
-      <UniqueIdentifier>{357599d0-a3f2-48cb-8918-ad140e561af9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\Engine\Nodes">
       <UniqueIdentifier>{0c1dc114-d792-49eb-bb9d-a0f98b94f95d}</UniqueIdentifier>
@@ -99,32 +75,17 @@
     <Filter Include="Source Files\Audio\Dolphin">
       <UniqueIdentifier>{9872c477-1e14-44fc-9e74-af00c06a8969}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Audio\3DS">
-      <UniqueIdentifier>{3df35c8d-8f5d-44dc-8216-5b9cfdd0949f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\Graphics\GX">
       <UniqueIdentifier>{f34985e2-0917-41c2-81f6-dbc5d6ab2a49}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Graphics\C3D">
-      <UniqueIdentifier>{15f6e41c-cc10-4f23-8ae8-e0b308cec8ec}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\Input\Dolphin">
       <UniqueIdentifier>{f36d08db-4bb4-4460-867a-60dbb472530e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Input\3DS">
-      <UniqueIdentifier>{7680b534-759d-4e6d-bada-f0321db0e4cb}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\Network\Dolphin">
       <UniqueIdentifier>{551b6d02-c2c4-458b-a0f4-2edd0274d55f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Network\3DS">
-      <UniqueIdentifier>{441aa36d-88de-4dd2-bcb2-0dd4403341af}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\System\Dolphin">
       <UniqueIdentifier>{cdd57a47-e084-47e7-9c91-68b41f0425d8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\System\3DS">
-      <UniqueIdentifier>{f006b897-795f-4568-9c40-b8de91cf5068}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\Editor\Preferences">
       <UniqueIdentifier>{af0b10d1-e6e6-428e-9f9d-f8a6d537ff48}</UniqueIdentifier>
@@ -272,20 +233,8 @@
     <ClCompile Include="Source\Network\Windows\Network_Windows.cpp">
       <Filter>Source Files\Network\Windows</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Network\Linux\Network_Linux.cpp">
-      <Filter>Source Files\Network\Linux</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Datum.cpp">
       <Filter>Source Files\Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Input\Linux\Input_Linux.cpp">
-      <Filter>Source Files\Input\Linux</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Audio\Linux\Audio_Linux.cpp">
-      <Filter>Source Files\Audio\Linux</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\System\Linux\System_Linux.cpp">
-      <Filter>Source Files\System\Linux</Filter>
     </ClCompile>
     <ClCompile Include="Source\Engine\CameraFrustum.cpp">
       <Filter>Source Files\Engine</Filter>
@@ -439,18 +388,6 @@
     </ClCompile>
     <ClCompile Include="Source\Graphics\Vulkan\RayTracer.cpp">
       <Filter>Source Files\Graphics\Vulkan</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Audio\Android\Audio_Android.cpp">
-      <Filter>Source Files\Audio\Android</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Input\Android\Input_Android.cpp">
-      <Filter>Source Files\Input\Android</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Network\Android\Network_Android.cpp">
-      <Filter>Source Files\Network\Android</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\System\Android\System_Android.cpp">
-      <Filter>Source Files\System\Android</Filter>
     </ClCompile>
     <ClCompile Include="Source\Graphics\Vulkan\MultiBuffer.cpp">
       <Filter>Source Files\Graphics\Vulkan</Filter>
@@ -722,41 +659,20 @@
     <ClCompile Include="Source\Audio\Dolphin\Audio_Dolphin.cpp">
       <Filter>Source Files\Audio\Dolphin</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Audio\3DS\Audio_3DS.cpp">
-      <Filter>Source Files\Audio\3DS</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Graphics\GX\Graphics_GX.cpp">
       <Filter>Source Files\Graphics\GX</Filter>
     </ClCompile>
     <ClCompile Include="Source\Graphics\GX\GxUtils.cpp">
       <Filter>Source Files\Graphics\GX</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Graphics\C3D\C3dUtils.cpp">
-      <Filter>Source Files\Graphics\C3D</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Graphics\C3D\DoubleBuffer.cpp">
-      <Filter>Source Files\Graphics\C3D</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Graphics\C3D\Graphics_C3D.cpp">
-      <Filter>Source Files\Graphics\C3D</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Input\Dolphin\Input_Dolphin.cpp">
       <Filter>Source Files\Input\Dolphin</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Input\3DS\Input_3DS.cpp">
-      <Filter>Source Files\Input\3DS</Filter>
     </ClCompile>
     <ClCompile Include="Source\Network\Dolphin\Network_Dolphin.cpp">
       <Filter>Source Files\Network\Dolphin</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Network\3DS\Network_3DS.cpp">
-      <Filter>Source Files\Network\3DS</Filter>
-    </ClCompile>
     <ClCompile Include="Source\System\Dolphin\System_Dolphin.cpp">
       <Filter>Source Files\System\Dolphin</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\System\3DS\System_3DS.cpp">
-      <Filter>Source Files\System\3DS</Filter>
     </ClCompile>
     <ClCompile Include="Source\LuaBindings\InstancedMesh3d_Lua.cpp">
       <Filter>Source Files\LuaBindings</Filter>
@@ -1559,15 +1475,6 @@
     </ClInclude>
     <ClInclude Include="Source\Graphics\GX\GxUtils.h">
       <Filter>Source Files\Graphics\GX</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Graphics\C3D\C3dTypes.h">
-      <Filter>Source Files\Graphics\C3D</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Graphics\C3D\C3dUtils.h">
-      <Filter>Source Files\Graphics\C3D</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Graphics\C3D\DoubleBuffer.h">
-      <Filter>Source Files\Graphics\C3D</Filter>
     </ClInclude>
     <ClInclude Include="Source\LuaBindings\InstancedMesh3d_Lua.h">
       <Filter>Source Files\LuaBindings</Filter>

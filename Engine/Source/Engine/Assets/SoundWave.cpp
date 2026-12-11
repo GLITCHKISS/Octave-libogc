@@ -353,9 +353,7 @@ void SoundWave::SaveStream(Stream& stream, Platform platform)
     bool lqConvert = false;
 
 #if LQ_CONSOLE_AUDIO
-    if (platform == Platform::GameCube ||
-        platform == Platform::Wii ||
-        platform == Platform::N3DS)
+    if (platform == Platform::GameCube)
     {
         // Maybe only temporary, these platforms will use low-quality audio.
         // In the future allow compressing to OGG

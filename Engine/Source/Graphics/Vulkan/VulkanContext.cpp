@@ -1135,18 +1135,6 @@ void VulkanContext::CreateInstance()
                 platformSurfaceExtFound = 1;
                 mEnabledExtensions[mEnabledExtensionCount++] = VK_KHR_WIN32_SURFACE_EXTENSION_NAME;
             }
-#elif PLATFORM_LINUX
-            if (!strcmp(VK_KHR_XCB_SURFACE_EXTENSION_NAME, extensions[i].extensionName))
-            {
-                platformSurfaceExtFound = 1;
-                mEnabledExtensions[mEnabledExtensionCount++] = VK_KHR_XCB_SURFACE_EXTENSION_NAME;
-            }
-#elif PLATFORM_ANDROID
-            if (!strcmp(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME, extensions[i].extensionName))
-            {
-                platformSurfaceExtFound = 1;
-                mEnabledExtensions[mEnabledExtensionCount++] = VK_KHR_ANDROID_SURFACE_EXTENSION_NAME;
-            }
 #endif
 
             if (!strcmp(VK_EXT_DEBUG_UTILS_EXTENSION_NAME, extensions[i].extensionName))
@@ -1302,34 +1290,6 @@ void VulkanContext::CreateSurface()
         LogError("Failed to create window surface.");
         OCT_ASSERT(0);
     }
-#elif PLATFORM_LINUX
-    VkXcbSurfaceCreateInfoKHR ciSurface = {};
-    ciSurface.sType = VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR;
-    ciSurface.connection = GetEngineState()->mSystem.mXcbConnection;
-    ciSurface.window = GetEngineState()->mSystem.mXcbWindow;
-        
-    VkResult res = vkCreateXcbSurfaceKHR(mInstance, &ciSurface, nullptr, &mSurface);
-    if (res != VK_SUCCESS)
-    {
-        LogError("Failed to create window surface.");
-        OCT_ASSERT(0);
-    }
-#elif PLATFORM_ANDROID
-    EngineState* engineState = GetEngineState();
-    OCT_ASSERT(engineState->mSystem.mWindow != nullptr);
-
-    VkAndroidSurfaceCreateInfoKHR ciSurface = {};
-    ciSurface.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
-    ciSurface.pNext = nullptr;
-    ciSurface.flags = 0;
-    ciSurface.window = engineState->mSystem.mWindow;
-
-    VkResult res = vkCreateAndroidSurfaceKHR(mInstance, &ciSurface, nullptr, &mSurface);
-    if (res != VK_SUCCESS)
-    {
-        LogError("Failed to create window surface.");
-        OCT_ASSERT(0);
-    }
 #endif
 }
 
@@ -1420,7 +1380,7 @@ void VulkanContext::PickPhysicalDevice()
     mDeviceProperties = {};
     vkGetPhysicalDeviceProperties(mPhysicalDevice, &mDeviceProperties);
 
-#if (PLATFORM_WINDOWS || PLATFORM_LINUX)
+#if PLATFORM_WINDOWS
     if (mDeviceProperties.limits.maxPerStageDescriptorSampledImages >= PATH_TRACE_MAX_TEXTURES)
     {
         mSupportsRayTracing = true;
@@ -2240,20 +2200,6 @@ VkExtent2D VulkanContext::ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capab
 {
     VkExtent2D retExtent = capabilities.currentExtent;
 
-#if PLATFORM_ANDROID
-    retExtent.width = capabilities.currentExtent.width;
-    retExtent.height = capabilities.currentExtent.height;
-
-    if (capabilities.currentTransform & VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR ||
-        capabilities.currentTransform & VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR)
-    {
-        // Swap to get identity width and height
-        uint32_t oldWidth = retExtent.width;
-        uint32_t oldHeight = retExtent.height;
-        retExtent.height = oldWidth;
-        retExtent.width = oldHeight;
-}
-#else
 
     // Not entirely sure what this if statement is doing yet.
     if (retExtent.width == std::numeric_limits<uint32_t>::max())
@@ -2263,7 +2209,6 @@ VkExtent2D VulkanContext::ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capab
         retExtent.width = glm::clamp(retExtent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
         retExtent.height = glm::clamp(retExtent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
     }
-#endif
 
     return retExtent;
 }

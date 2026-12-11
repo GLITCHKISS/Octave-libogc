@@ -27,5 +27,5 @@ Build runs that), which writes `Packaged/GameCube/<Name>.iso`. A C++ project fin
 `OCTAVE` environment variable (DolphinWorks sets it), else `Makefile_GCN`'s default. `GECKOLOG=1` or `GDB=1` in
 the environment build it with the USB Gecko log or GDB's debug stub.
 
-(`Makefile_3DS`, `Makefile_Wii`, `Makefile_Linux_*` and `OctTemplate.vcxproj` are upstream Octave's, for its
-other platforms; they aren't kept up to date in this fork.)
+(`OctTemplate.vcxproj` is upstream Octave's, for an editor built with the project's code; it isn't kept up
+to date in this fork.)

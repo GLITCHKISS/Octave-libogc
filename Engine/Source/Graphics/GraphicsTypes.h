@@ -12,10 +12,6 @@
 #include "Graphics/Vulkan/DescriptorSet.h"
 #elif API_GX
 #include <gccore.h>
-#elif API_C3D
-#include <3ds.h>
-#include <citro3d.h>
-#include "Graphics/C3D/DoubleBuffer.h"
 #endif
 
 #if API_VULKAN
@@ -24,8 +20,6 @@ class Pipeline;
 class Shader;
 #elif API_GX
 extern struct GxContext gGxContext;
-#elif API_C3D
-extern struct C3dContext gC3dContext;
 #endif
 
 struct GraphicsState
@@ -34,8 +28,6 @@ struct GraphicsState
     class VulkanContext* mVulkanContext = gVulkanContext;
 #elif API_GX
     struct GxContext* mGxContext = &gGxContext;
-#elif API_C3D
-    struct C3dContext* mC3dContext = &gC3dContext;
 #endif
 
     float mResolutionScale = 1.0f;
@@ -141,9 +133,6 @@ struct TextureResource
     void* mDynamicCr = nullptr;
     GXTexObj mGxTexObjCb = {};
     GXTexObj mGxTexObjCr = {};
-#elif API_C3D
-    C3D_Tex mTex = {};
-    void* mT3dsData = nullptr;
 #endif
 };
 
@@ -186,9 +175,6 @@ struct StaticMeshResource
     uint8_t mQuantStride = 14;
     uint8_t mQuantUv1 = 0;
     uint8_t mQuantClr = 0;
-#elif API_C3D
-    void* mVertexData = nullptr;
-    void* mIndexData = nullptr;
 #endif
 };
 
@@ -197,9 +183,6 @@ struct SkeletalMeshResource
 #if API_VULKAN
     Buffer* mVertexBuffer = nullptr;
     Buffer* mIndexBuffer = nullptr;
-#elif API_C3D
-    void* mVertexData = nullptr;
-    void* mIndexData = nullptr;
 #endif
 };
 
@@ -207,8 +190,6 @@ struct StaticMeshCompResource
 {
 #if API_VULKAN
     Buffer* mColorVertexBuffer = nullptr;
-#elif API_C3D
-    void* mColorVertexData = nullptr;
 #endif
 };
 
@@ -226,8 +207,6 @@ struct SkeletalMeshCompResource
 {
 #if API_VULKAN
     MultiBuffer* mVertexBuffer = nullptr;
-#elif API_C3D
-    DoubleBuffer mVertexData;
 #endif
 };
 
@@ -235,8 +214,6 @@ struct TextMeshCompResource
 {
 #if API_VULKAN
     Buffer* mVertexBuffer = nullptr;
-#elif API_C3D
-    DoubleBuffer mVertexData;
 #endif
 };
 
@@ -244,8 +221,6 @@ struct QuadResource
 {
 #if API_VULKAN
     MultiBuffer* mVertexBuffer = nullptr;
-#elif API_C3D
-    DoubleBuffer mVertexData;
 #endif
 };
 
@@ -254,8 +229,6 @@ struct PolyResource
 #if API_VULKAN
     MultiBuffer* mVertexBuffer = nullptr;
     uint32_t mNumVerts = 0;
-#elif API_C3D
-    DoubleBuffer mVertexData;
 #endif
 };
 
@@ -263,9 +236,6 @@ struct TextResource
 {
 #if API_VULKAN
     MultiBuffer* mVertexBuffer = nullptr;
-    uint32_t mNumBufferCharsAllocated = 0;
-#elif API_C3D
-    DoubleBuffer mVertexData;
     uint32_t mNumBufferCharsAllocated = 0;
 #endif
 };
@@ -275,10 +245,6 @@ struct ParticleCompResource
 #if API_VULKAN
     MultiBuffer* mVertexBuffer = nullptr;
     MultiBuffer* mIndexBuffer = nullptr;
-    uint32_t mNumVerticesAllocated = 0;
-#elif API_C3D
-    DoubleBuffer mVertexData;
-    DoubleBuffer mIndexData;
     uint32_t mNumVerticesAllocated = 0;
 #endif
 };

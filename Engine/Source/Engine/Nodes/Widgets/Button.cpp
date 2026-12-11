@@ -161,12 +161,6 @@ void Button::Tick(float deltaTime)
         const bool mouseJustDown = IsPointerJustDown(0) || (mRightClickPress && IsMouseButtonJustDown(MOUSE_RIGHT));
         const bool mouseJustUp = IsPointerJustUp(0) || (mRightClickPress && IsMouseButtonJustUp(MOUSE_RIGHT));
 
-#if PLATFORM_3DS || PLATFORM_ANDROID
-        if (!mouseJustUp && !IsPointerDown(0))
-        {
-            containsMouse = false;
-        }
-#endif
 
         if (containsMouse)
         {

@@ -104,9 +104,7 @@ bool UseCookedTextures(Platform platform)
 {
     bool cook = false;
 
-    if (platform == Platform::GameCube ||
-        platform == Platform::Wii ||
-        platform == Platform::N3DS)
+    if (platform == Platform::GameCube)
     {
         cook = true;
     }
@@ -169,9 +167,7 @@ void CookTexture(
     int32_t texHeight = texture->GetHeight();
     int32_t maxLod = 0;
 
-    if (platform == Platform::GameCube ||
-        platform == Platform::Wii ||
-        platform == Platform::N3DS)
+    if (platform == Platform::GameCube)
     {
         // The engine splash is exempt. It is drawn full screen for a moment at boot, where any
         // reduction is as visible as it ever gets, and it costs nothing after that -- it is not
@@ -257,11 +253,11 @@ void CookTexture(
     int32_t consoleEnableMips = GetEngineConfig()->mLqEnableMipMaps;
 
     const uint32_t comps = 4;
-    stbi_flip_vertically_on_write(platform == Platform::N3DS);
+    stbi_flip_vertically_on_write(false);
     stbi_write_png(pngPath.c_str(), texWidth, texHeight, comps, pixels.data(), texWidth * 4);
 
     // (2) Exec platform-specific texture converter with relevant args, and output to another temp file in Intermediate.
-    // Set when the GameCube/Wii branch decides this texture is CMPR that we
+    // Set when the GameCube branch decides this texture is CMPR that we
     // can encode ourselves. Declared out here because the format itself is
     // scoped to that branch.
     bool encodeCmprHere = false;
@@ -271,7 +267,6 @@ void CookTexture(
     switch (platform)
     {
     case Platform::GameCube:
-    case Platform::Wii:
     {
         cookCmd += GetDevkitproPath() + "/tools/bin/gxtexconv";
 
@@ -310,8 +305,8 @@ void CookTexture(
         //
         // This used to be gated to Wii. There is no hardware difference behind that -- GameCube's
         // Flipper and Wii's Hollywood share these texture formats and the same converter -- so a
-        // GameCube build silently lost every soft alpha. The N3DS branch below already picks
-        // etc1 vs etc1a4 on opacity alone, which is the same decision made correctly.
+        // GameCube build silently lost every soft alpha. (A 3DS cook used to pick
+        // etc1 vs etc1a4 on opacity alone, which is the same decision made correctly.)
         //
         // A mask is the exception. CMPR is DXT1, which carries exactly one bit of alpha, so a
         // texture whose texels are only ever fully there or fully absent loses nothing by staying
@@ -384,38 +379,6 @@ void CookTexture(
 
         break;
     }
-    case Platform::N3DS:
-    {
-        cookCmd += GetDevkitproPath() + "/tools/bin/tex3ds";
-        cookCmd += " -o ";
-        cookCmd += outPath.c_str();
-        cookCmd += " -f ";
-
-        switch (texture->GetFormat())
-        {
-        case PixelFormat::LA4: cookCmd += "la4"; break;
-        case PixelFormat::RGB565: cookCmd += "rgb565"; break;
-        case PixelFormat::RGBA5551: cookCmd += "rgba5551"; break;
-        case PixelFormat::CMPR: opaque ? (cookCmd += "etc1") : (cookCmd += "etc1a4"); break;
-        case PixelFormat::IA8: cookCmd += "la8"; break;
-        case PixelFormat::RGBA8: // Fallthrough to default
-        default: cookCmd += "rgba8"; break;
-        }
-
-        if (texture->IsMipmapped() && consoleEnableMips)
-        {
-            cookCmd += " -m triangle ";
-        }
-        else
-        {
-            cookCmd += " ";
-        }
-
-        cookCmd += pngPath.c_str();
-        
-        break;
-    }
-
     default: OCT_ASSERT(0); break;
     }
 
@@ -450,7 +413,7 @@ void CookTexture(
     // picture, which is what such textures are. The bias is the texture's, made for a picture 548
     // lines high (as the PC renderer reckons it), moved to the console's 480.
     const std::vector<uint8_t>& customMips = texture->GetCustomMips();
-    if ((platform == Platform::GameCube || platform == Platform::Wii) &&
+    if (platform == Platform::GameCube &&
         !customMips.empty() &&
         texture->GetFormat() == PixelFormat::IA8 &&
         texture->IsMipmapped() && consoleEnableMips &&

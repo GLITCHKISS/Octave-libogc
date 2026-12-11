@@ -1,6 +1,6 @@
 # Parts of Octave a game can leave out of its engine library
 # (Source/Engine/EngineFeatures.h says what each is). Included by
-# Makefile_GCN and Makefile_Wii, and by a game's makefile, which turns a part
+# Makefile_GCN, and by a game's makefile, which turns a part
 # off by setting OCT_<NAME> := 0 before including this.
 #
 # Gives:

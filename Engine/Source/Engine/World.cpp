@@ -520,7 +520,7 @@ World::World() :
 
 #if OCT_PHYSICS
     // Setup physics world
-#if PLATFORM_DOLPHIN || PLATFORM_3DS
+#if PLATFORM_DOLPHIN
     // Bullet sets aside room for 4096 contact manifolds and 4096 collision algorithms up front:
     // about 4 MB, of a console's 24. Both pools fall back to the heap when they fill, so a small
     // pool costs nothing but an allocation in a scene that really does have that many contacts.

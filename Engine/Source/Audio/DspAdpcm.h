@@ -16,7 +16,7 @@
 // In Octave the encoder is the editor's alone (the GameCube cook, SoundWave::SaveStream): every other build has the
 // decoders and the header reader only. Built on its own, outside the engine (a test tool), it has everything.
 #ifndef DSPADPCM_ENCODER
-#if defined(PLATFORM_WINDOWS) || defined(PLATFORM_LINUX) || defined(PLATFORM_ANDROID) || defined(PLATFORM_DOLPHIN) || defined(PLATFORM_3DS)
+#if defined(PLATFORM_WINDOWS) || defined(PLATFORM_DOLPHIN)
 #define DSPADPCM_ENCODER (EDITOR)
 #else
 #define DSPADPCM_ENCODER 1

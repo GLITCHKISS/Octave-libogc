@@ -486,7 +486,7 @@ void StaticMesh::SaveStream(Stream& stream, Platform platform)
     // a lit, textured mesh (no vertex colours, no triangle collision) whose extent fits 16 bits
     // finely and whose second UV set is unused. See LoadStream.
     int posFrac = 0, uvFrac = 0;
-    const bool quant = (platform == Platform::GameCube || platform == Platform::Wii) &&
+    const bool quant = (platform == Platform::GameCube) &&
                        GetEngineConfig()->mCookQuantizedMeshes && !mHasVertexColor &&
                        !mGenerateTriangleCollisionMesh && mNumVertices > 0 && mNumVertices <= 65535 &&
                        QuantizeFracs(GetVertices(), mNumVertices, posFrac, uvFrac);
