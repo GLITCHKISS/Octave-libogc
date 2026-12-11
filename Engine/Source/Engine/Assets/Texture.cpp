@@ -994,6 +994,8 @@ void Texture::LoadStream(Stream& stream, Platform platform)
         }
         if (mCookedData == nullptr)
         {
+            LogError("TEXTURE ALLOC FAILED: %s, %u bytes; %s", GetName().c_str(), unsigned(cookedDataSize),
+                     GxMemoryReport());
             throw std::bad_alloc();     // (as mPixels' resize did: the load's caller makes it a failed load)
         }
         mCookedSize = cookedDataSize;

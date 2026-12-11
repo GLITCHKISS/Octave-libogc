@@ -29,9 +29,11 @@ void GxGpuRegionEnable(bool) {}
 bool GxGpuFree(void*) { return false; }
 size_t GxGpuFreeBytes() { return 0; }
 const char* GxGpuCheck(uint32_t*, uint32_t*) { return nullptr; }
+const char* GxMemoryReport() { return ""; }
 #else
 
 #include <ogc/system.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/reent.h>
 
@@ -283,6 +285,52 @@ const char* GxGpuCheck(uint32_t* outAddr, uint32_t* outIndex)
         return "the blocks don't reach the region's top";
     }
     return nullptr;
+}
+
+// Where the memory is, for a log line when a big block couldn't be had (a texture's): the heap's free bytes and its
+// holes, the biggest block it could hand out now (found by asking newlib's own malloc: a few blocks, each freed at
+// once -- not malloc, which would empty BigBlockCache's blocks into the heap to answer), what that cache keeps (freed
+// blocks of 32 KB and up, kept for the next of their size: not in the heap's count), the arena still untaken, and the
+// region's free blocks and its biggest. Integers only (newlib formats a float with malloc).
+void BigBlockCacheStats(uint32_t* count, size_t* bytes, size_t* biggest);     // BigBlockCache_Dolphin.cpp
+extern "C"
+{
+void* _malloc_r(struct _reent* r, size_t size);
+void _free_r(struct _reent* r, void* ptr);
+}
+
+const char* GxMemoryReport()
+{
+    static char line[256];
+    const struct mallinfo info = mallinfo();
+    uint32_t keptCount = 0;
+    size_t keptBytes = 0, keptBig = 0;
+    BigBlockCacheStats(&keptCount, &keptBytes, &keptBig);
+    size_t lo = 0, hi = info.fordblks + size_t((char*)SYS_GetArena1Hi() - (char*)SYS_GetArena1Lo()) + 4096;
+    while (hi - lo > 1024)
+    {
+        const size_t mid = (lo + hi) / 2;
+        void* p = _malloc_r(_REENT, mid);
+        if (p != nullptr) { _free_r(_REENT, p); lo = mid; } else { hi = mid; }
+    }
+    size_t regionFree = 0, regionBig = 0;
+    {
+        Lock lock;
+        for (uint32_t i = 0; i < sNumBlocks; ++i)
+        {
+            if (!sBlocks[i].mUsed)
+            {
+                regionFree += sBlocks[i].mSize;
+                if (sBlocks[i].mSize > regionBig) regionBig = sBlocks[i].mSize;
+            }
+        }
+    }
+    snprintf(line, sizeof(line), "heap %u KB free in %u holes, biggest block %u KB; cache %u blocks %u KB, biggest %u KB; "
+             "arena %u KB; region %u KB free, biggest %u KB", unsigned(info.fordblks / 1024), unsigned(info.ordblks),
+             unsigned(lo / 1024), unsigned(keptCount), unsigned(keptBytes / 1024), unsigned(keptBig / 1024),
+             unsigned(((char*)SYS_GetArena1Hi() - (char*)SYS_GetArena1Lo()) / 1024), unsigned(regionFree / 1024),
+             unsigned(regionBig / 1024));
+    return line;
 }
 
 // The region's free blocks (inside it, not its bottom: that's the heap's again): free memory all the same
