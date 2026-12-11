@@ -5,7 +5,6 @@
 #include "Log.h"
 #include "Maths.h"
 
-#include "LuaBindings/Widget_Lua.h"
 
 #include "Graphics/Graphics.h"
 

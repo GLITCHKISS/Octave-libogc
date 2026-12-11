@@ -224,7 +224,6 @@ public:
 
     void SetAnimEventHandler(AnimEventHandlerFP handler);
     AnimEventHandlerFP GetAnimEventHandler();
-    void SetScriptAnimEventHandler(const ScriptFunc& func);
 
 protected:
 
@@ -263,7 +262,7 @@ protected:
     bool mSkinnedRigid = false;
     bool mSkinnedRigidBack = false;
 
-    ScriptableFP<AnimEventHandlerFP> mAnimEventHandler;
+    AnimEventHandlerFP mAnimEventHandler = nullptr;
     std::string mDefaultAnimation;
     float mAnimationSpeed = 1.0f;
     std::vector<ActiveAnimation> mActiveAnimations;

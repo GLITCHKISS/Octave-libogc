@@ -1,8 +1,8 @@
 #include "NetDatum.h"
+#include "Nodes/Node.h"
 #include "Asset.h"
 #include "AssetRef.h"
 #include "Log.h"
-#include "Script.h"
 
 #include <string.h>
 
@@ -56,7 +56,6 @@ bool NetDatum::ShouldReplicate() const
             case DatumType::Table: equal = false; OCT_ASSERT(0); break; // Table not supported for replication
             case DatumType::Node: equal = (mPrevData.n[i] == mData.n[i]); break;
             case DatumType::Short: equal = (mPrevData.sh[i] == mData.sh[i]); break;
-            case DatumType::Function: equal = false; OCT_ASSERT(0); break; // Functions not supported for replication
 
             case DatumType::Count: break;
         }
@@ -106,7 +105,6 @@ void NetDatum::PostReplicate()
             case DatumType::Table: OCT_ASSERT(0); break; // Table not supported for replication
             case DatumType::Node: mPrevData.n[i] = mData.n[i]; break;
             case DatumType::Short: mPrevData.sh[i] = mData.sh[i]; break;
-            case DatumType::Function: OCT_ASSERT(0); break; // Function not supported for replication
 
             case DatumType::Count: break;
         }
@@ -129,21 +127,3 @@ void NetDatum::Destroy()
     mPrevCount = 0;
 }
 
-
-ScriptNetDatum::ScriptNetDatum()
-{
-
-}
-
-ScriptNetDatum::ScriptNetDatum(
-    const char* varName,
-    DatumType type,
-    Object* owner,
-    void* data,
-    uint32_t count,
-    const char* onRepFuncName,
-    bool alwaysReplicate) :
-    NetDatum(type, owner, data, count, Script::OnRepHandler , alwaysReplicate)
-{
-    mVarName = varName;
-}

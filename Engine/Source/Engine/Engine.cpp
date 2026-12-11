@@ -5,7 +5,6 @@
 #include "InputDevices.h"
 #include "Engine.h"
 #include "Log.h"
-#include "Script.h"
 #include "Assets/Scene.h"
 #include "AssetManager.h"
 #include "NetworkManager.h"
@@ -14,15 +13,11 @@
 #include "Utilities.h"
 #include "Profiler.h"
 #include "Maths.h"
-#include "ScriptAutoReg.h"
-#include "ScriptFunc.h"
 #include "TimerManager.h"
 #if OCT_UI_EXTRAS
 #include "Nodes/Widgets/Button.h"
 #endif
 #include "Nodes/Widgets/LoadingScreen.h"
-#include "FileWatcher.h"
-#include "ScriptUtils.h"
 
 #include "System/System.h"
 #include "Graphics/Graphics.h"
@@ -40,7 +35,7 @@
 #endif
 
 #if PLATFORM_DOLPHIN
-#include <malloc.h>     // mallinfo, for OctLuaAlloc
+#include <malloc.h>     // mallinfo, mallopt
 #include <new>
 void OctLog(const char* format, ...);
 
@@ -55,12 +50,6 @@ static void OctNewFailed()
            __builtin_return_address(2), __builtin_return_address(3));
     std::set_new_handler(nullptr);
 }
-#endif
-
-#define OCT_LUA_DEBUGGING (PLATFORM_WINDOWS)
-
-#if OCT_LUA_DEBUGGING
-#include "LuaSocket/luasocket.h"
 #endif
 
 #if EDITOR
@@ -99,76 +88,6 @@ const std::vector<std::string>& GetDefaultSceneNames()
 void SetDefaultSceneNames(const std::vector<std::string>& names)
 {
     sDefaultSceneNames = names;
-}
-
-// File watcher callback for script hot-reloading
-void OnScriptFileChanged(const FileChangeEvent& event)
-{
-    if (event.action == FileAction::Modified || event.action == FileAction::Added)
-    {
-        // Get relative path from project directory
-        std::string projectDir = GetEngineState()->mProjectDirectory;
-        std::string scriptDir = projectDir + "Scripts/";
-
-        if (event.filePath.find(scriptDir) == 0)
-        {
-            // Extract relative script path
-            std::string relativePath = event.filePath.substr(scriptDir.length());
-            
-            // Replace backslashes with forward slashes for consistency
-            for (size_t i = 0; i < relativePath.length(); ++i)
-            {
-                if (relativePath[i] == '\\')
-                {
-                    relativePath[i] = '/';
-                }
-            }
-            
-            // Find all script instances using this file and save their properties
-            std::vector<Script*> affectedScripts;
-            std::vector<std::vector<Property>> scriptProps;
-            std::vector<Node*> nodes;
-
-            for (uint32_t i = 0; i < sWorlds.size(); ++i)
-            {
-                sWorlds[i]->GatherNodes(nodes);
-            }
-
-            for (uint32_t i = 0; i < nodes.size(); ++i)
-            {
-                Script* script = nodes[i]->GetScript();
-                if (script != nullptr)
-                {
-                    // if string doesnt end with .lua, add it for comparison
-                    std::string scriptFileName = script->GetFile();
-                    if (scriptFileName.length() > 4
-                        && scriptFileName.substr(scriptFileName.length() - 4) != ".lua")
-                    {
-                        scriptFileName += ".lua";
-                    }
-                    if (scriptFileName == relativePath)
-                    {
-                        affectedScripts.push_back(script);
-                        scriptProps.push_back(script->GetScriptProperties());
-                    }
-                }
-            }
-            // Reload the specific script file
-            if (ScriptUtils::ReloadScriptFile(relativePath))
-            {
-                // Restart affected script instances from any nodes running in play mode
-                for (uint32_t i = 0; i < affectedScripts.size(); ++i)
-                {
-                    affectedScripts[i]->RestartScript();
-                    affectedScripts[i]->SetScriptProperties(scriptProps[i]);
-                }
-            }
-            else
-            {
-                LogWarning("Failed to hot-reload script: %s", relativePath.c_str());
-            }
-        }
-    }
 }
 
 void ForceLinkage()
@@ -380,63 +299,6 @@ void ReadCommandLineArgs(int32_t argc, char** argv)
     }
 }
 
-#if LUA_ENABLED && PLATFORM_DOLPHIN
-// Lua's allocator, as luaL_newstate's, but a request the heap cannot meet is logged: its size, what
-// the heap had free, and the Lua lines that asked. Lua then collects everything and asks again, and
-// only a second failure becomes the script's "not enough memory" -- which names no line at all, so
-// without this a console's out-of-memory said nothing of what ran it out. (A big request failing
-// with plenty free is a heap in pieces: no one hole is that big.) Integers only in the log: newlib
-// formats a float with malloc.
-static void* OctLuaAlloc(void* ud, void* ptr, size_t osize, size_t nsize)
-{
-    (void)ud;
-    if (nsize == 0)
-    {
-        free(ptr);
-        return nullptr;
-    }
-    void* p = realloc(ptr, nsize);
-    if (p == nullptr)
-    {
-        const struct mallinfo info = mallinfo();
-        char where[192] = "";
-        int at = 0;
-        lua_State* L = sEngineState.mLua;
-        lua_Debug ar;
-        for (int level = 0; L != nullptr && level < 3 && lua_getstack(L, level, &ar); ++level)
-        {
-            if (lua_getinfo(L, "Sl", &ar) && at < int(sizeof(where)) - 1)
-            {
-                at += snprintf(where + at, sizeof(where) - at, " %s:%d", ar.short_src, ar.currentline);
-            }
-        }
-        OctLog("LUA ALLOC FAILED: %u bytes (from %u) with %u KB free in %u holes, at%s", unsigned(nsize),
-               unsigned(ptr ? osize : 0), unsigned(info.fordblks / 1024), unsigned(info.ordblks), where);
-    }
-    return p;
-}
-
-// On the GameCube/Wii there is no RTC hook for the C library time(), so it returns -1
-// and Lua's stock os.time() raises "time result cannot be represented", aborting any
-// script that calls it (e.g. math.randomseed(os.time()) in a component's Start()).
-// Replace the no-argument path with a safe, monotonic value from the engine clock --
-// this is read-only and never writes the RTC. A table argument (os.time{...}) is still
-// forwarded to the original os.time (mktime), which works fine on console.
-static int Octave_os_time(lua_State* L)
-{
-    if (lua_istable(L, 1))
-    {
-        lua_pushvalue(L, lua_upvalueindex(1)); // original os.time (captured at register time)
-        lua_insert(L, 1);
-        lua_call(L, lua_gettop(L) - 1, 1);
-        return 1;
-    }
-
-    lua_pushinteger(L, (lua_Integer)(SYS_GetTimeMicroseconds() / 1000000ULL));
-    return 1;
-}
-#endif
-
 #if !EDITOR
 // A project's loading scene (EngineConfig::mLoadingScene) spawned on world 0 in place of whatever was there, live behind
 // the loading screen: ticked once so its nodes start here rather than inside a loading frame, then ticked and drawn
@@ -574,24 +436,7 @@ static void LoadSceneBehindLoadingScreen(const std::string& sceneName)
     // and means to keep, it holds on to: whatever nothing holds goes)
     if (loadingSceneUp)
     {
-        // Lua collected until it stops shrinking, then the assets swept. A destroyed node's Lua side goes in a cycle of
-        // its own: a handle with a finaliser keeps what it refers to (its fields' nodes, theirs) through the cycle that
-        // finalises it, so one collection let go of only the first of a chain -- the scene's nodes, and the meshes and
-        // textures they held, stayed loaded while the next scene loaded in among them
-#if LUA_ENABLED
-        {
-            lua_State* L = GetLua();
-            int before = lua_gc(L, LUA_GCCOUNT, 0);
-            for (int pass = 0; pass < 16; ++pass)
-            {
-                ScriptUtils::GarbageCollect();
-                const int after = lua_gc(L, LUA_GCCOUNT, 0);
-                if (after >= before) break;
-                before = after;
-            }
-        }
-#endif
-        GarbageCollect();           // (Lua's first: a script instance gone with that scene may still hold an asset)
+        GarbageCollect();
 #if PLATFORM_DOLPHIN
         // And the GPU's memory of it freed now (its textures, display lists and arrays wait in GxDeferFree for the
         // frame the GPU was drawing): left to the loading screen's next frame, the next scene's first loads went into
@@ -700,12 +545,6 @@ bool Initialize()
         AssetManager::Get()->DiscoverEmbeddedAssets(sEngineConfig.mEmbeddedAssets, sEngineConfig.mEmbeddedAssetCount);
     }
 
-    if (sEngineConfig.mEmbeddedScriptCount > 0 &&
-        sEngineConfig.mEmbeddedScripts != nullptr)
-    {
-        ScriptUtils::SetEmbeddedScripts(sEngineConfig.mEmbeddedScripts, sEngineConfig.mEmbeddedScriptCount);
-    }
-
 #if !EDITOR
     // In editor, it's expected that all engine assets are imported manually...
     // At least for now. This is to prevent breaking the editor when a file format changes.
@@ -756,17 +595,6 @@ bool Initialize()
     }
     NetworkManager::Get()->Initialize();
 
-#if EDITOR
-    // Initialize FileWatcher for script hot-reloading
-    CreateFileWatcher();
-    if (GetFileWatcher())
-    {
-        GetFileWatcher()->Initialize();
-        GetFileWatcher()->SetFileChangeCallback(OnScriptFileChanged);
-        GetFileWatcher()->SetEnabled(GetEngineConfig()->mScriptHotReload);
-    }
-#endif
-
     sClock.Start();
 
     sWorlds.push_back(new World());
@@ -779,72 +607,13 @@ bool Initialize()
 
     Maths::SeedRand((uint32_t)SYS_GetTimeMicroseconds());
 
-#if LUA_ENABLED
-    {
-        SCOPED_STAT("Lua Init")
-
-        extern void BindLuaInterface();
-        extern void SetupLuaPath();
-
 #if PLATFORM_DOLPHIN
-        std::set_new_handler(OctNewFailed);
-        // The heap's free top given back to the arena once it's 32 KB (newlib's default: 128 KB, its free() trims
-        // past it): every peak -- Lua's garbage, a load -- had the heap take arena it then kept, and the GPU's region
-        // (GxGpuMem.cpp), growing down into the same arena, found none left for a texture brought back from ARAM.
-        // (Holes inside the heap can't be given back: only its top. Trimming is an sbrk: a few instructions.)
-        mallopt(M_TRIM_THRESHOLD, 32 * 1024);
-        sEngineState.mLua = lua_newstate(OctLuaAlloc, nullptr);
-        if (sEngineState.mLua != nullptr)
-        {
-            lua_atpanic(sEngineState.mLua, [](lua_State* L) -> int {
-                LogError("Lua panic: %s", lua_tostring(L, -1));
-                return 0;
-            });
-            // The automatic collector starts a cycle only once the heap has grown to 3x its live size (Lua's
-            // default: 2x): the frame's idle time steps it instead (GFX_EndFrame, Graphics_GX.cpp)
-            lua_gc(sEngineState.mLua, LUA_GCSETPAUSE, 300);
-        }
-#else
-        sEngineState.mLua = luaL_newstate();
-#endif
-        luaL_openlibs(sEngineState.mLua);
-
-#if PLATFORM_DOLPHIN
-        // Make os.time() safe on console (see Octave_os_time above) so scripts that seed
-        // random from os.time() don't abort on the GameCube/Wii.
-        lua_getglobal(sEngineState.mLua, "os");
-        if (lua_istable(sEngineState.mLua, -1))
-        {
-            lua_getfield(sEngineState.mLua, -1, "time");          // original os.time -> upvalue
-            lua_pushcclosure(sEngineState.mLua, Octave_os_time, 1);
-            lua_setfield(sEngineState.mLua, -2, "time");
-        }
-        lua_pop(sEngineState.mLua, 1);                            // pop the os table
-#endif
-
-#if OCT_LUA_DEBUGGING
-        luaopen_socket_core(sEngineState.mLua);
-        lua_setglobal(sEngineState.mLua, "socket");
-#endif
-
-        BindLuaInterface();
-        SetupLuaPath();
-        InitAutoRegScripts();
-        ScriptFunc::CreateRefTable();
-
-#if OCT_LUA_DEBUGGING
-        ScriptUtils::RunScript("StartLuaPanda.lua");
-#endif
-
-        // Run Startup.lua if it exists. Not when packaging headless: Startup.lua starts the GAME (a game made in
-        // code builds its world there, plays its music...), and the packager has no audio or screen to run it on
-        // -- a game's Audio.PlaySound2D there crashed it. Packaging only needs the project's files.
-        ScriptUtils::RunScript("EngineStartup.lua");
-        if (!IsHeadless())
-        {
-            ScriptUtils::RunScript("Startup.lua");
-        }
-    }
+    std::set_new_handler(OctNewFailed);
+    // The heap's free top given back to the arena once it's 32 KB (newlib's default: 128 KB, its free() trims
+    // past it): every peak -- garbage, a load -- had the heap take arena it then kept, and the GPU's region
+    // (GxGpuMem.cpp), growing down into the same arena, found none left for a texture brought back from ARAM.
+    // (Holes inside the heap can't be given back: only its top. Trimming is an sbrk: a few instructions.)
+    mallopt(M_TRIM_THRESHOLD, 32 * 1024);
 #endif
 
     // We need to force linkage of any class that uses the factory pattern
@@ -984,20 +753,6 @@ bool Initialize()
 
 bool Update()
 {
-#if LUA_ENABLED
-    // In case there is a Lua stack leak, just reset it to 0 every frame.
-    lua_State* L = GetLua();
-    lua_settop(L, 0);
-#endif
-
-#if EDITOR
-    // Update FileWatcher for script hot-reloading
-    if (GetFileWatcher())
-    {
-        GetFileWatcher()->Update();
-    }
-#endif
-
     if (sEngineState.mSuspended)
     {
         SYS_Update();
@@ -1165,11 +920,6 @@ bool Update()
 
 void Shutdown()
 {
-#if EDITOR
-    // Shutdown FileWatcher first
-    DestroyFileWatcher();
-#endif
-
     NetworkManager::Get()->Shutdown();
 
     for (uint32_t i = 0; i < sWorlds.size(); ++i)
@@ -1180,11 +930,6 @@ void Shutdown()
     }
 
     sWorlds.clear();
-
-#if LUA_ENABLED
-    lua_close(sEngineState.mLua);
-    sEngineState.mLua = nullptr;
-#endif
 
 #if EDITOR
     EditorImguiPreShutdown();
@@ -1278,8 +1023,6 @@ void LoadProject(const std::string& path, bool discoverAssets)
             sEngineState.mProjectPath = "";
             sEngineState.mProjectDirectory = "";
         }
-
-        ScriptUtils::UnloadAllScriptFiles();
     }
 #endif
 
@@ -1333,40 +1076,6 @@ void LoadProject(const std::string& path, bool discoverAssets)
         sprintf(windowName, "%s", GetEngineState()->mProjectName.c_str());
         SYS_SetWindowTitle(windowName);
     }
-
-#if LUA_ENABLED
-    extern void UpdateLuaPath();
-    UpdateLuaPath();
-
-    if (GetEngineState()->mInitialized && !IsHeadless())
-    {
-        // If the engine is already initialized, then run the new startup script.
-        // Otherwise, it will get run on Initialize(). (Not when packaging headless: see Initialize().)
-        ScriptUtils::RunScript("Startup.lua");
-    }
-#endif
-
-#if EDITOR
-    // Start watching the Scripts directory for hot-reloading
-    if (GetFileWatcher() && sEngineState.mProjectDirectory != "")
-    {
-        std::string scriptsDir = sEngineState.mProjectDirectory + "Scripts";
-        
-        // Check if Scripts directory exists by trying to open it as a directory
-        DirEntry dirEntry = {};
-        SYS_OpenDirectory(scriptsDir, dirEntry);
-        bool scriptsExists = dirEntry.mValid;
-        if (dirEntry.mValid)
-        {
-            SYS_CloseDirectory(dirEntry);
-        }
-        
-        if (scriptsExists)
-        {
-            GetFileWatcher()->WatchDirectory(scriptsDir, true);
-        }
-    }
-#endif
 
 #if EDITOR
     if (!IsHeadless())
@@ -1433,76 +1142,6 @@ bool IsGameTickEnabled()
 #endif
 }
 
-void ReloadAllScripts(bool restartComponents)
-{
-#if LUA_ENABLED
-    std::vector<Script*> scripts;
-    std::vector<std::vector<Property> > scriptProps;
-
-    std::vector<Node*> nodes;
-
-    for (uint32_t i = 0; i < sWorlds.size(); ++i)
-    {
-        sWorlds[i]->GatherNodes(nodes);
-    }
-
-    if (restartComponents)
-    {
-        for (uint32_t i = 0; i < nodes.size(); ++i)
-        {
-            Script* script = nodes[i]->GetScript();
-
-            if (script != nullptr)
-            {
-                scripts.push_back(script);
-                scriptProps.push_back(script->GetScriptProperties());
-            }
-        }
-
-        // Stop the script instances
-        for (uint32_t i = 0; i < scripts.size(); ++i)
-        {
-            scripts[i]->StopScript();
-        }
-    }
-
-    // Reload script files
-    ScriptUtils::ReloadAllScriptFiles();
-
-    if (restartComponents)
-    {
-        // Start script instances again
-        for (uint32_t i = 0; i < scripts.size(); ++i)
-        {
-            scripts[i]->StartScript();
-            scripts[i]->SetScriptProperties(scriptProps[i]);
-        }
-    }
-
-    LogDebug("--Reloaded All Scripts--");
-
-#endif
-}
-
-void SetScriptHotReloadEnabled(bool enabled)
-{
-#if EDITOR
-    GetMutableEngineConfig()->mScriptHotReload = enabled;
-    if (GetFileWatcher())
-    {
-        GetFileWatcher()->SetEnabled(enabled);
-    }
-#endif
-}
-
-bool IsScriptHotReloadEnabled()
-{
-#if EDITOR
-    return GetEngineConfig()->mScriptHotReload;
-#endif
-    return false;
-}
-
 void SetPaused(bool paused)
 {
     sEngineState.mPaused = paused;
@@ -1530,7 +1169,6 @@ float GetTimeDilation()
 
 void GarbageCollect()
 {
-    ScriptUtils::GarbageCollect();
     AssetManager::Get()->RefSweep();
 }
 
@@ -1610,7 +1248,6 @@ void WriteEngineConfig(std::string path)
         fprintf(configIni, "EditorNavSpeed=%f\n", sEngineConfig.mEditorNavSpeed);
         fprintf(configIni, "EditorNearClip=%f\n", sEngineConfig.mEditorNearClip);
         fprintf(configIni, "EditorFarClip=%f\n", sEngineConfig.mEditorFarClip);
-        fprintf(configIni, "ScriptHotReload=%d\n", sEngineConfig.mScriptHotReload);
         fprintf(configIni, "ColorScale=%d\n", sEngineConfig.mColorScale);
         fprintf(configIni, "ShowSplash=%d\n", sEngineConfig.mShowSplash);
         fprintf(configIni, "Anamorphic=%d\n", sEngineConfig.mAnamorphic);
@@ -1745,8 +1382,6 @@ void ReadEngineConfig(std::string path)
                 sEngineConfig.mEditorNearClip = (float)atof(value);
             else if (keyStr == "EditorFarClip")
                 sEngineConfig.mEditorFarClip = (float)atof(value);
-            else if (keyStr == "ScriptHotReload")
-                sEngineConfig.mScriptHotReload = strToBool(value);
             else if (keyStr == "ColorScale")
                 sEngineConfig.mColorScale = atoi(value);
             else if (keyStr == "ShowSplash")
@@ -1796,13 +1431,6 @@ void ResetEngineConfig()
 {
     sEngineConfig = EngineConfig();
 }
-
-#if LUA_ENABLED
-lua_State* GetLua()
-{
-    return sEngineState.mLua;
-}
-#endif
 
 #if !EDITOR
 void GameMain(int32_t argc, char** argv)

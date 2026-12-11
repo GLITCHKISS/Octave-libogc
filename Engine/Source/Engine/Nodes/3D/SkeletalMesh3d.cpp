@@ -1170,17 +1170,12 @@ void SkeletalMesh3D::SimulateBoneDynamics(float deltaTime)
 
 void SkeletalMesh3D::SetAnimEventHandler(AnimEventHandlerFP handler)
 {
-    mAnimEventHandler.mFuncPointer = handler;
+    mAnimEventHandler = handler;
 }
 
 AnimEventHandlerFP SkeletalMesh3D::GetAnimEventHandler()
 {
-    return mAnimEventHandler.mFuncPointer;
-}
-
-void SkeletalMesh3D::SetScriptAnimEventHandler(const ScriptFunc& func)
-{
-    mAnimEventHandler.mScriptFunc = func;
+    return mAnimEventHandler;
 }
 
 glm::vec3 SkeletalMesh3D::InterpolateScale(float time, const Channel& channel)
@@ -1913,28 +1908,12 @@ void SkeletalMesh3D::UpdateAnimation(float deltaTime, bool updateBones)
         }
 
         // Fire off any events that triggered.
-        if (mAnimEventHandler.mFuncPointer != nullptr)
+        if (mAnimEventHandler != nullptr)
         {
             for (uint32_t i = 0; i < sAnimEvents.size(); ++i)
             {
                 sAnimEvents[i].mNode = this;
-                mAnimEventHandler.mFuncPointer(sAnimEvents[i]);
-            }
-        }
-        if (mAnimEventHandler.mScriptFunc.IsValid())
-        {
-            for (uint32_t i = 0; i < sAnimEvents.size(); ++i)
-            {
-                sAnimEvents[i].mNode = this;
-
-                Datum animTable;
-                animTable.SetNodeField("node", ResolveWeakPtr<Node>(sAnimEvents[i].mNode));
-                animTable.SetStringField("name", sAnimEvents[i].mName);
-                animTable.SetStringField("animation", sAnimEvents[i].mAnimation);
-                animTable.SetFloatField("time", sAnimEvents[i].mTime);
-                animTable.SetVectorField("value", sAnimEvents[i].mValue);
-
-                mAnimEventHandler.mScriptFunc.Call(1, &animTable);
+                mAnimEventHandler(sAnimEvents[i]);
             }
         }
     }

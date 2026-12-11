@@ -7,7 +7,6 @@
 #include "Maths.h"
 #include "Utilities.h"
 #include "Engine.h"
-#include "Script.h"
 #include "SmartPointer.h"
 #include "NetworkManager.h"
 #include "NodePath.h"
@@ -28,8 +27,6 @@
 #include "Nodes/3D/Light3d.h"
 
 #include "Graphics/Graphics.h"
-#include "LuaBindings/LuaUtils.h"
-#include "LuaBindings/Node_Lua.h"
 
 #if EDITOR
 #include "EditorState.h"
@@ -39,22 +36,17 @@
 #include <algorithm>
 
 #define INVOKE_NET_FUNC_BODY(P) \
-    bool isScript = mScript && mScript->InvokeNetFunc(name, P, params); \
     bool shouldExecute = false; \
-    NetFunc* netFunc = nullptr; \
-    if (!isScript) \
+    NetFunc* netFunc = FindNetFunc(name); \
+    if (netFunc != nullptr) \
     { \
-        netFunc = FindNetFunc(name); \
-        if (netFunc != nullptr) \
-        { \
-            OCT_ASSERT(netFunc && netFunc->mNumParams == P); \
-            shouldExecute = ShouldExecuteNetFunc(netFunc->mType, this); \
-            SendNetFunc(netFunc, P, params); \
-        } \
-        else \
-        { \
-            LogError("Can't find NetFunc %s on node %s", name, mName.c_str()); \
-        } \
+        OCT_ASSERT(netFunc && netFunc->mNumParams == P); \
+        shouldExecute = ShouldExecuteNetFunc(netFunc->mType, this); \
+        SendNetFunc(netFunc, P, params); \
+    } \
+    else \
+    { \
+        LogError("Can't find NetFunc %s on node %s", name, mName.c_str()); \
     }
 
 std::unordered_map<TypeId, NetFuncMap> Node::sTypeNetFuncMap;
@@ -62,10 +54,6 @@ std::unordered_set<NodePtrWeak> Node::sPendingDestroySet;
 
 NodeId Node::sNextNodeId = NodeId(1);
 
-
-#define ENABLE_SCRIPT_FUNCS 1
-
-DEFINE_SCRIPT_LINK_BASE(Node);
 
 FORCE_LINK_DEF(Node);
 DEFINE_FACTORY_MANAGER(Node);
@@ -80,13 +68,6 @@ bool Node::HandlePropChange(Datum* datum, uint32_t index, const void* newValue)
     Node* node = static_cast<Node*>(prop->mOwner);
     bool success = false;
 
-    if (prop->mName == "Script")
-    {
-        const std::string& newFileName = *((const std::string*)newValue);
-        node->SetScriptFile(newFileName);
-
-        success = true;
-    }
     if (prop->mName == "Name")
     {
         const std::string& newName = *((const std::string*)newValue);
@@ -94,27 +75,6 @@ bool Node::HandlePropChange(Datum* datum, uint32_t index, const void* newValue)
 
         success = true;
     }
-#if EDITOR
-    if (prop->mName == "Restart Script")
-    {
-        bool restart = *((const bool*)newValue);
-        if (restart && node->GetScript() != nullptr)
-        {
-            node->GetScript()->RestartScript();
-        }
-        success = true;
-    }
-    else if (prop->mName == "Reload Script File")
-    {
-        bool reload = *((const bool*)newValue);
-        if (reload && node->GetScript() != nullptr)
-        {
-            node->GetScript()->ReloadScriptFile(node->GetScript()->GetFile(), true);
-        }
-        success = true;
-    }
-#endif
-
     return success;
 }
 
@@ -204,8 +164,6 @@ void Node::Create()
     // Did we seriously overflow the uint32_t limit?
     // Stop making so many nodes or change to uint64_t.
     OCT_ASSERT(sNextNodeId != INVALID_NODE_ID);
-
-    REGISTER_SCRIPT_FUNCS();
 }
 
 void Node::Destroy()
@@ -252,12 +210,6 @@ void Node::Destroy()
     if (mParent != nullptr)
     {
         Attach(nullptr);
-    }
-
-    if (mScript != nullptr)
-    {
-        delete mScript;
-        mScript = nullptr;
     }
 
 #if EDITOR
@@ -309,9 +261,6 @@ void Node::Copy(Node* srcNode, bool recurse)
         return;
     }
 
-    // I'm not using CopyPropertyValues() here because we need to handle the special
-    // case where "Script" is copied. Should refactor this code so we can use the CopyPropertyValues() func.
-    // Possibly, just copy over ScriptProperties separately after initial pass.
     std::vector<Property> srcProps;
     srcNode->GatherProperties(srcProps);
 
@@ -345,17 +294,6 @@ void Node::Copy(Node* srcNode, bool recurse)
             }
 
             dstProp->SetValue(srcProp->mData.vp, 0, srcProp->mCount);
-        }
-
-        // TODO-NODE: Gather properties if this uses a script.
-        // For script components... if we first copy over the Filename property,
-        // that will change the number of properties on the script so we need to regather them.
-        // Script component is really the only component that can dynamically change its properties,
-        // so I'm adding a hack now just for script component.
-        if (srcProp->mName == "Script")
-        {
-            dstProps.clear();
-            GatherProperties(dstProps);
         }
     }
 
@@ -425,11 +363,6 @@ void Node::Awake()
                 GetChild(i)->Awake();
             }
         }
-
-        if (mScript != nullptr)
-        {
-            mScript->CallFunction("Awake");
-        }
     }
 }
 
@@ -470,21 +403,11 @@ void Node::Start()
                 GetChild(i)->Start();
             }
         }
-
-        if (mScript != nullptr)
-        {
-            mScript->CallFunction("Start");
-        }
     }
 }
 
 void Node::Stop()
 {
-    if (mScript != nullptr)
-    {
-        mScript->CallFunction("Stop");
-    }
-
     if (mSignalMap.size() > 0)
     {
         EmitSignal("OnStop", { this });
@@ -534,19 +457,16 @@ void Node::PrepareTick(std::vector<NodePtrWeak>& outTickNodes, bool game, bool r
     }
 }
 
-// Whether ticking this node does anything. A node with a script does (Script::Tick), and so does every type that
+// Whether ticking this node does anything. Every type that
 // overrides Tick or TickCommon -- but a plain Node or Node3D, and a StaticMesh3D or ShadowMesh3D without physics
 // (Primitive3D::Tick only syncs a simulated body to its node), would only stamp mLastTickedFrame, which only World's
 // tick loop reads, to tick nothing twice. Left off the tick list: a scene of ~660 nodes on the GameCube, most of them
 // those (glints, puffs, wakes, drops, the level's meshes), had each pushed, dereferenced and ticked down a virtual
 // chain for nothing every frame. By exact type -- a game's own subclass may override Tick. A node that comes to need
-// it mid-frame (a script set, physics on) is put on the list then (SetScriptFile, Primitive3D::EnablePhysics), as it
+// it mid-frame (physics on) is put on the list then (Primitive3D::EnablePhysics), as it
 // would have ticked that frame before.
 bool Node::NeedsTick() const
 {
-    if (mScript != nullptr)
-        return true;
-
     const TypeId type = GetType();
     if (type == Node::GetStaticType() || type == Node3D::GetStaticType())
         return false;
@@ -573,11 +493,6 @@ uint32_t Node::GetLastTickedFrame() const
 void Node::TickCommon(float deltaTime)
 {
     mLastTickedFrame = GetEngineState()->mFrameNumber;
-
-    if (mScript != nullptr)
-    {
-        mScript->Tick(deltaTime);
-    }
 }
 
 void Node::Render()
@@ -596,9 +511,6 @@ void Node::GatherProperties(std::vector<Property>& outProps)
         SCOPED_CATEGORY("Node");
 
         outProps.push_back({ DatumType::String, "Name", this, &mName, 1, HandlePropChange });
-#if EDITOR
-        outProps.push_back(Property(DatumType::Bool, "Expose Variable", this, &mExposeVariable));
-#endif
         outProps.push_back({ DatumType::Bool, "Active", this, &mActive });
         outProps.push_back({ DatumType::Bool, "Visible", this, &mVisible });
         outProps.push_back({ DatumType::Bool, "Late Tick", this, &mLateTick });
@@ -607,23 +519,6 @@ void Node::GatherProperties(std::vector<Property>& outProps)
         outProps.push_back(Property(DatumType::Bool, "Replicate Transform", this, &mReplicateTransform));
         outProps.push_back(Property(DatumType::Bool, "Always Relevant", this, &mAlwaysRelevant));
         outProps.push_back(Property(DatumType::String, "Tags", this, &mTags).MakeVector());
-    }
-
-    {
-        SCOPED_CATEGORY("Script");
-
-        outProps.push_back(Property(DatumType::String, "Script", this, &mScriptFile, 1, HandlePropChange));
-
-#if EDITOR
-        static bool sFakeBool = false;
-        outProps.push_back(Property(DatumType::Bool, "Restart Script", this, &sFakeBool, 1, HandlePropChange));
-        outProps.push_back(Property(DatumType::Bool, "Reload Script File", this, &sFakeBool, 1, HandlePropChange));
-#endif
-    }
-
-    if (mScript != nullptr)
-    {
-        mScript->AppendScriptProperties(outProps);
     }
 }
 
@@ -704,12 +599,6 @@ void Node::BeginOverlap(Primitive3D* thisNode, Primitive3D* otherNode)
 {
     //LogDebug("Begin Overlap <%s> with <%s>", this->GetName().c_str(), other->GetName().c_str());
 
-    // TODO-NODE: Get this working with scripts.
-    if (mScript != nullptr)
-    {
-        mScript->BeginOverlap(thisNode, otherNode);
-    }
-
     // Until "Signals" are implemented, the current method of handling collision/overlaps will be to bubble up the events.
     if (mParent != nullptr)
     {
@@ -719,12 +608,6 @@ void Node::BeginOverlap(Primitive3D* thisNode, Primitive3D* otherNode)
 void Node::EndOverlap(Primitive3D* thisNode, Primitive3D* otherNode)
 {
     //LogDebug("End Overlap <%s> with <%s>", this->GetName().c_str(), other->GetName().c_str());
-
-    // TODO-NODE: Get this working with scripts.
-    if (mScript != nullptr)
-    {
-        mScript->EndOverlap(thisNode, otherNode);
-    }
 
     // Until "Signals" are implemented, the current method of handling collision/overlaps will be to bubble up the events.
     if (mParent != nullptr)
@@ -741,12 +624,6 @@ void Node::OnCollision(
     btPersistentManifold* manifold)
 {
     //LogDebug("Collisions [%d] <%s> with <%s>", manifold->getNumContacts(), this->GetName().c_str(), other->GetName().c_str());
-
-    // TODO-NODE: Get this working with scripts.
-    if (mScript != nullptr)
-    {
-        mScript->OnCollision(thisNode, otherNode, impactPoint, impactNormal, manifold);
-    }
 
     // Until "Signals" are implemented, the current method of handling collision/overlaps will be to bubble up the events.
     if (mParent != nullptr)
@@ -773,11 +650,6 @@ void Node::EmitSignal(const std::string& name, const std::vector<Datum>& args)
 }
 
 void Node::ConnectSignal(const std::string& name, Node* listener, SignalHandlerFP func)
-{
-    mSignalMap[name].Connect(listener, func);
-}
-
-void Node::ConnectSignal(const std::string& name, Node* listener, const ScriptFunc& func)
 {
     mSignalMap[name].Connect(listener, func);
 }
@@ -1138,11 +1010,6 @@ void Node::SetWorld(World* world, bool subRoot)
             mWorld->RegisterNode(this, subRoot);
         }
 
-        if (mScript != nullptr)
-        {
-            mScript->SetWorld(mWorld);
-        }
-
         for (uint32_t i = 0; i < GetNumChildren(); ++i)
         {
             GetChild(i)->SetWorld(world, false);
@@ -1207,11 +1074,6 @@ void Node::SetOwningHost(NetHostId hostId, bool setAsPawn)
     if (mOwningHost != hostId)
     {
         mOwningHost = hostId;
-
-        if (mScript != nullptr)
-        {
-            mScript->CallFunction("OwnerChanged");
-        }
     }
 }
 
@@ -1391,16 +1253,6 @@ void Node::SetDefault(bool isDefault)
 bool Node::IsDefault() const
 {
     return mDefault;
-}
-
-void Node::SetUserdataCreated(bool created)
-{
-    mUserdataCreated = created;
-}
-
-bool Node::IsUserdataCreated() const
-{
-    return mUserdataCreated;
 }
 
 const char* Node::GetTypeName() const
@@ -1803,39 +1655,6 @@ void Node::EnableLateTick(bool enable)
     mLateTick = enable;
 }
 
-Script* Node::GetScript()
-{
-    return mScript;
-}
-
-void Node::SetScriptFile(const std::string& fileName)
-{
-    mScriptFile = fileName;
-
-    if (fileName != "" && mScript == nullptr)
-    {
-        mScript = new Script(this);
-
-        // (without a script it may have been left off this frame's tick list: NeedsTick -- on it now, as before)
-        if (GetWorld() != nullptr)
-        {
-            GetWorld()->AddNewlyRegisteredNode(this);
-        }
-    }
-
-    if (mScript != nullptr &&
-        mScript->GetFile() != fileName)
-    {
-        mScript->SetFile(fileName.c_str());
-        mScript->RestartScript();
-
-        if (HasStarted())
-        {
-            mScript->CallFunction("Start");
-        }
-    }
-}
-
 bool Node::DoChildrenHaveUniqueNames() const
 {
     bool unique = true;
@@ -1927,41 +1746,6 @@ bool Node::IsLocallyControlled() const
 {
     // Alias for IsOwned
     return IsOwned();
-}
-
-Datum Node::GetField(const std::string& key)
-{
-    return ScriptUtils::GetField(this, key.c_str());
-}
-
-void Node::SetField(const std::string& name, const Datum& value)
-{
-    ScriptUtils::SetField(this, name.c_str(), value);
-}
-
-Datum Node::GetField(int32_t key)
-{
-    return ScriptUtils::GetField(this, key);
-}
-
-void Node::SetField(int32_t key, const Datum& value)
-{
-    ScriptUtils::SetField(this, key, value);
-}
-
-Datum Node::CallFunction(const std::string& name, const std::vector<Datum>& args)
-{
-    Datum ret;
-
-    static std::vector<const Datum*> sArgs;
-    sArgs.resize(args.size());
-    for (uint32_t i = 0; i < args.size(); ++i)
-    {
-        sArgs[i] = &args[i];
-    }
-
-    ScriptUtils::CallMethod(this, name.c_str(), (uint32_t)sArgs.size(), sArgs.data(), &ret);
-    return ret;
 }
 
 void Node::InvokeNetFunc(const char* name)
@@ -2236,16 +2020,6 @@ void Node::SendNetFunc(NetFunc* func, uint32_t numParams, const Datum** params)
 }
 
 #if EDITOR
-
-bool Node::ShouldExposeVariable() const
-{
-    return mExposeVariable;
-}
-
-void Node::SetExposeVariable(bool expose)
-{
-    mExposeVariable = expose;
-}
 
 bool Node::AreAllChildrenHiddenInTree() const
 {

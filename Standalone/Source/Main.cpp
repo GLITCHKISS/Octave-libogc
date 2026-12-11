@@ -17,7 +17,6 @@
 
 #if EMBEDDED_ENABLED
 #include "../Generated/EmbeddedAssets.h"
-#include "../Generated/EmbeddedScripts.h"
 extern uint32_t gNumEmbeddedAssets;
 #endif
 
@@ -51,8 +50,6 @@ void OctPreInitialize(EngineConfig& config)
 #if EMBEDDED_ENABLED
     config.mEmbeddedAssetCount = gNumEmbeddedAssets;
     config.mEmbeddedAssets = gEmbeddedAssets;
-    config.mEmbeddedScriptCount = gNumEmbeddedScripts;
-    config.mEmbeddedScripts = gEmbeddedScripts;
     config.mEmbeddedConfig = gEmbeddedConfig_Data;
     config.mEmbeddedConfigSize = gEmbeddedConfig_Size;
 #endif

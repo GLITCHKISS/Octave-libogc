@@ -5,9 +5,6 @@
 #include "InputDevices.h"
 #include "Engine.h"
 #include "Renderer.h"
-#include "Script.h"
-#include "ScriptUtils.h"
-#include "LuaBindings/Node_Lua.h"
 
 FORCE_LINK_DEF(Button);
 DEFINE_NODE(Button, Widget);
@@ -357,7 +354,6 @@ void Button::SetState(ButtonState newState)
         if (!IsDestroyed())
         {
             EmitSignal("StateChanged", { this });
-            CallFunction("OnStateChanged", { this });
         }
     }
 }
@@ -572,5 +568,4 @@ Quad* Button::GetQuad()
 void Button::Activate()
 {
     EmitSignal("Activated", { this });
-    CallFunction("OnActivated", { this });
 }

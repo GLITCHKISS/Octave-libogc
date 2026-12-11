@@ -7,9 +7,6 @@
 
 class Node;
 
-void MakeNodeUserdataStrong(Node* node);
-void MakeNodeUserdataWeak(Node* node);
-
 template<typename T>
 struct RefCount
 {
@@ -147,21 +144,7 @@ public:
 
     void Set(T* pointer, RefCount<T>* refCount)
     {
-        bool diffPointer = (mPointer != pointer);
-
         SetCommon(pointer, refCount);
-
-        if (std::is_base_of<Node, T>::value)
-        {
-            if (diffPointer &&
-                mPointer != nullptr &&
-                mRefCount != nullptr &&
-                mRefCount->mSharedCount == 2)
-            {
-                Node* node = (Node*)mPointer;
-                MakeNodeUserdataStrong(node);
-            }
-        }
     }
 
     void ClearCommon()
@@ -208,18 +191,6 @@ public:
 
     void Clear()
     {
-        if (std::is_base_of<Node, T>::value)
-        {
-            Node* node = (Node*)mPointer;
-
-            if (node != nullptr &&
-                mRefCount != nullptr &&
-                mRefCount->mSharedCount == 2)
-            {
-                MakeNodeUserdataWeak(node);
-            }
-        }
-
         ClearCommon();
     }
 

@@ -16,9 +16,6 @@
 
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 
-// (Also without Lua, for the types in declarations: OCT_LUA=0 builds none of it.)
-#include <Lua/lua.hpp>
-
 class Level;
 class Primitive3D;
 class Light3D;
@@ -287,7 +284,6 @@ struct EngineConfig
     bool mUseAssetRegistry = false;
     bool mLogging = true;
     bool mLogToFile = false;
-    bool mScriptHotReload = false;
     bool mShowSplash = true;   // "Powered by Octave" boot splash (packaged games)
     // The picture is anamorphic 16:9: a 4:3 frame the TV stretches wide (a GameCube game made for a
     // widescreen TV). The engine's aspect scale is set from the start (cameras see 16:9), and the boot
@@ -353,8 +349,6 @@ struct EngineConfig
 
     struct EmbeddedFile* mEmbeddedAssets = nullptr;
     uint32_t mEmbeddedAssetCount = 0;
-    struct EmbeddedFile* mEmbeddedScripts = nullptr;
-    uint32_t mEmbeddedScriptCount = 0;
     const char* mEmbeddedConfig = nullptr;
     uint32_t mEmbeddedConfigSize = 0;
 
@@ -435,9 +429,6 @@ struct EngineState
     bool mSuspended = false;
     FILE* mLogFile = nullptr;
 
-#if LUA_ENABLED
-    lua_State* mLua = nullptr;
-#endif
     
     bool mConsoleMode = false;
     bool mQuit = false;

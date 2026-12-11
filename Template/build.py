@@ -16,21 +16,21 @@ import octkit           # Octave's asset writers: write_texture, write_sound, wr
 PROJECT = Path(os.environ.get('PROJECT', Path(__file__).resolve().parent))
 
 
-def lua(value, indent=0):
-    """A Python value as Lua source: dicts, lists, numbers, strings, booleans."""
-    pad = '    ' * (indent + 1)
-    if isinstance(value, dict):
-        return '{\n' + ''.join(f'{pad}{k} = {lua(v, indent + 1)},\n' for k, v in value.items()) + '    ' * indent + '}'
+def cpp(value):
+    """A Python number, bool or list of them as a C++ initializer."""
     if isinstance(value, (list, tuple)):
-        return '{ ' + ', '.join(lua(v, indent + 1) for v in value) + ' }'
+        return '{ ' + ', '.join(cpp(v) for v in value) + ' }'
     if isinstance(value, bool):
         return 'true' if value else 'false'
-    if isinstance(value, str):
-        return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    if isinstance(value, float):
+        return repr(value) + 'f'
     return repr(value)
 
 
-# An example: game data written as a Lua table the scripts read (Script.Require("Levels") gives Levels).
+# An example: game data written as a C++ header the game includes (#include "Levels.h").
 levels = {'count': 3, 'speeds': [1.0, 1.5, 2.0]}
-(PROJECT / 'Scripts' / 'Levels.lua').write_text('-- Made by build.py: change it there.\nLevels = ' + lua(levels) + '\n')
-print('build.py: wrote Scripts/Levels.lua')
+header = '// Made by build.py: change it there.\n#pragma once\n\n'
+header += f'static const int kLevelCount = {cpp(levels["count"])};\n'
+header += f'static const float kLevelSpeeds[] = {cpp(levels["speeds"])};\n'
+(PROJECT / 'Source' / 'Levels.h').write_text(header)
+print('build.py: wrote Source/Levels.h')

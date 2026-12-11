@@ -5,7 +5,6 @@
 #include "AssetManager.h"
 #include "Assets/Scene.h"
 #include "World.h"
-#include "Script.h"
 
 void NetSafeStringWrite(Stream& stream, const std::string& string)
 {
@@ -258,14 +257,8 @@ void NetMsgSpawn::Execute(NetHost sender)
             }
 
             // TODO-NODE: Do we want to Start() the node here??
-            // If not, then the client might receive replication messages with script data and the client node's 
-            // script won't be started. On the other hand, calling Start() here before all of the initial data has been
+            // Calling Start() here before all of the initial data has been
             // replicated may not initialize the node properly on the client.
-            // Node::mScript isn't replicated (at least as of now), and usually you will be spawning a scene with a script...
-            // So maybe... at this point, if the node has a script, call mScript->StartScript()
-            // so that we can populate the netdata / netfuncs. And then later it's Start() will be called appropriately.
-            
-            //newNode->StartScript();
         }
     }
 }
@@ -391,65 +384,6 @@ bool NetMsgReplicate::IsReliable() const
     return mReliable;
 }
 
-void NetMsgReplicateScript::Read(Stream& stream)
-{
-    NetMsgReplicate::Read(stream);
-}
-
-void NetMsgReplicateScript::Write(Stream& stream) const
-{
-    NetMsgReplicate::Write(stream);
-}
-
-void NetMsgReplicateScript::Execute(NetHost sender)
-{
-    NetMsg::Execute(sender);
-
-    // Override NetMsgReplicate
-
-    Node* node = NetworkManager::Get()->GetNetNode(mNodeNetId);
-
-    if (node != nullptr)
-    {
-        Script* script = node->GetScript();
-
-        if (script != nullptr)
-        {
-            std::vector<ScriptNetDatum>& repData = script->GetReplicatedData();
-
-            for (uint32_t i = 0; i < mNumVariables; ++i)
-            {
-                uint16_t dstIndex = mIndices[i];
-                OCT_ASSERT(dstIndex < repData.size());
-
-                if (dstIndex < repData.size())
-                {
-                    OCT_ASSERT(repData[dstIndex].mType == mData[i].mType);
-                    OCT_ASSERT(repData[dstIndex].mCount == mData[i].mCount);
-
-                    if (repData[dstIndex] != mData[i])
-                    {
-                        repData[dstIndex].SetValue(mData[i].mData.vp, 0, repData[dstIndex].mCount);
-                    }
-                }
-                else
-                {
-                    OCT_ASSERT(0);
-                    LogError("Replicated index out of range.");
-                }
-            }
-        }
-        else
-        {
-            LogWarning("ReplicateScript message received for unregistered script on %s.", node->GetName().c_str());
-        }
-    }
-    else
-    {
-        LogWarning("ReplicateScript message received for unknown netid %08x.", mNodeNetId);
-    }
-}
-
 void NetMsgInvoke::Read(Stream& stream)
 {
     NetMsg::Read(stream);
@@ -525,51 +459,6 @@ void NetMsgInvoke::Execute(NetHost sender)
 bool NetMsgInvoke::IsReliable() const
 {
     return mReliable;
-}
-
-void NetMsgInvokeScript::Read(Stream& stream)
-{
-    NetMsgInvoke::Read(stream);
-}
-
-void NetMsgInvokeScript::Write(Stream& stream) const
-{
-    NetMsgInvoke::Write(stream);
-}
-
-void NetMsgInvokeScript::Execute(NetHost sender)
-{
-    NetMsg::Execute(sender);
-    
-    // Override NetMsgInvoke
-
-    Node* node = NetworkManager::Get()->GetNetNode(mNodeNetId);
-
-    if (node != nullptr)
-    {
-        Script* script = node->GetScript();
-
-        if (script != nullptr)
-        {
-            // Convert the vector to a "const Datum**" param
-            const Datum* params[OCT_NET_FUNC_MAX_PARAMS] = {};
-            OCT_ASSERT(mNumParams <= OCT_NET_FUNC_MAX_PARAMS);
-            for (uint32_t i = 0; i < mNumParams; ++i)
-            {
-                params[i] = &(mParams[i]);
-            }
-
-            script->ExecuteNetFunc(mIndex, mNumParams, params);
-        }
-        else
-        {
-            LogWarning("No script is on %s in NetMsgInvokeScript::Execture().", node->GetName().c_str());
-        }
-    }
-    else
-    {
-        LogWarning("Invoke script message received for unknown netid %08x.", mNodeNetId);
-    }
 }
 
 const uint32_t NetMsgBroadcast::sMagicNumber = 0x4f435421;

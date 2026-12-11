@@ -3,9 +3,8 @@
 #include <stdint.h>
 #include <string>
 #include "SmartPointer.h"
-#include "ScriptFunc.h"
+#include <vector>
 
-class ScriptComponent;
 class Node;
 
 typedef void(*TimerHandlerFP)();
@@ -17,7 +16,6 @@ enum class TimerType
     Void,
     Object,
     Node,
-    ScriptFunc,
 
     Count
 };
@@ -28,7 +26,6 @@ struct TimerData
     // Not sure about ActorRef construction/destruction...
     void* mPointer = nullptr;
     NodePtr mNode;
-    ScriptFunc mScriptFunc;
 
     int32_t mId = -1;
     void* mHandler = nullptr;
@@ -49,7 +46,6 @@ public:
     int32_t SetTimer(TimerHandlerFP handler, float time, bool loop = false);
     int32_t SetTimer(void* vp, PointerTimerHandlerFP handler, float time, bool loop = false);
     int32_t SetTimer(Node* node, NodeTimerHandlerFP handler, float time, bool loop = false);
-    int32_t SetTimer(ScriptFunc scriptFunc, float time, bool loop = false);
 
     void ClearAllTimers();
     void ClearTimer(int32_t id);

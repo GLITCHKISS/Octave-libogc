@@ -51,13 +51,6 @@ bool IsHeadless();
 
 bool IsGameTickEnabled();
 
-void ReloadAllScripts(bool restartComponents = true);
-
-#if EDITOR
-void SetScriptHotReloadEnabled(bool enabled);
-bool IsScriptHotReloadEnabled();
-#endif
-
 void SetPaused(bool paused);
 bool IsPaused();
 void FrameStep();
@@ -84,6 +77,3 @@ void ResetEngineConfig();
 void ReadCommandLineArgs(int32_t argc, char** argv);
 
 
-#if LUA_ENABLED
-lua_State* GetLua();
-#endif
