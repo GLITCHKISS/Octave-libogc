@@ -41,12 +41,22 @@
 // none of them: about 830 KB of code and Bullet's 240 KB of pools at start for
 // the first three, about 440 KB more for the rest.
 
+// Off by default in a GameCube game (OctFeatures.mk sets the same): the parts few GameCube games use, whose code and
+// what they set aside at start cost a 24 MB console most -- about 445 KB of code and 466 KB of static memory together
+// (the network's lwIP buffers the most). A game wanting one turns it on (OCT_NAVIGATION=1 and so on). The editor (and
+// any other build) keeps them all: its menus and viewport offer every node type.
+#if defined(PLATFORM_GAMECUBE) && PLATFORM_GAMECUBE
+#define OCT_GAMECUBE_DEFAULT_OFF 0
+#else
+#define OCT_GAMECUBE_DEFAULT_OFF 1
+#endif
+
 #ifndef OCT_PHYSICS
 #define OCT_PHYSICS 1
 #endif
 
 #ifndef OCT_NAVIGATION
-#define OCT_NAVIGATION 1
+#define OCT_NAVIGATION OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_VORBIS
@@ -54,15 +64,15 @@
 #endif
 
 #ifndef OCT_NETWORK
-#define OCT_NETWORK 1
+#define OCT_NETWORK OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_VIDEO
-#define OCT_VIDEO 1
+#define OCT_VIDEO OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_SPLINES
-#define OCT_SPLINES 1
+#define OCT_SPLINES OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_SKELETAL
@@ -74,11 +84,11 @@
 #endif
 
 #ifndef OCT_INSTANCING
-#define OCT_INSTANCING 1
+#define OCT_INSTANCING OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_TEXT3D
-#define OCT_TEXT3D 1
+#define OCT_TEXT3D OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_UI_EXTRAS
@@ -86,11 +96,11 @@
 #endif
 
 #ifndef OCT_CONSOLE
-#define OCT_CONSOLE 1
+#define OCT_CONSOLE OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_STATS
-#define OCT_STATS 1
+#define OCT_STATS OCT_GAMECUBE_DEFAULT_OFF
 #endif
 
 #ifndef OCT_LUA
