@@ -24,12 +24,16 @@ include $(DEVKITPPC)/gamecube_rules
 # Where Octave-libogc is: the OCTAVE environment variable (DolphinWorks' Build sets it), else this.
 export OCTAVE ?= $(abspath $(CURDIR)/../octave-libogc)
 
+# Parts of the engine this game puts in or leaves out (OCT_NAVIGATION := 1 and so on, set above this line or in the
+# environment): the engine library built that way (OCT_VARIANT), and the same switches for the game's own code.
+include $(OCTAVE)/Engine/OctFeatures.mk
+
 TARGET		:=	OctTemplate
 BUILD		:=	Intermediate/GCN
 SOURCES		:=	Source Generated
 OUTPUT_DIR	:=	$(CURDIR)/Build/GCN
 
-CFLAGS	= -g -O2 -Wall $(MACHDEP) $(INCLUDE) -DPLATFORM_GAMECUBE=1 -DPLATFORM_DOLPHIN=1 -DAPI_GX=1
+CFLAGS	= -g -O2 -Wall $(MACHDEP) $(INCLUDE) -DPLATFORM_GAMECUBE=1 -DPLATFORM_DOLPHIN=1 -DAPI_GX=1 $(OCT_DEFINES)
 CXXFLAGS	=	$(CFLAGS) -std=gnu++20
 
 ifneq ($(GECKOLOG),)
@@ -46,7 +50,7 @@ CFLAGS	+=	-DOCT_GDB=1
 LIBS	:=	-ldb $(LIBS)
 endif
 
-ENGINE_LIB_DIR := $(OCTAVE)/Engine/Build/GCN
+ENGINE_LIB_DIR := $(OCTAVE)/Engine/Build/GCN$(OCT_VARIANT)
 BULLET_LIB_DIR := $(OCTAVE)/External/Bullet/Build/GCN
 
 ifneq ($(notdir $(BUILD)),$(notdir $(CURDIR)))

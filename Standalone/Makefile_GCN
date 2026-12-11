@@ -1,3 +1,5 @@
+# (this file's folder: the outer make reads it as Makefile_TEMP from here, the inner by its full path)
+OCT_STANDALONE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 #---------------------------------------------------------------------------------
 # Clear the implicit built in rules
 #---------------------------------------------------------------------------------
@@ -9,6 +11,11 @@ $(error "Please set DEVKITPPC in your environment. export DEVKITPPC=<path to>dev
 endif
 
 include $(DEVKITPPC)/gamecube_rules
+
+# Parts of the engine a game leaves out or puts in, from the environment (OCT_NAVIGATION=1 and so on): Engine/OctFeatures.mk
+# gives OCT_VARIANT, the folder of the engine library built that way, and OCT_DEFINES for the compiler. At their
+# defaults (EngineFeatures.h), the plain Build/GCN.
+include $(OCT_STANDALONE_DIR)../Engine/OctFeatures.mk
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
@@ -29,7 +36,7 @@ OUTPUT_DIR	:=	$(CURDIR)/Build/GCN
 # options for code generation
 #---------------------------------------------------------------------------------
 
-CFLAGS	= -g -O2 -Wall $(MACHDEP) $(INCLUDE) -DPLATFORM_GAMECUBE=1 -DPLATFORM_DOLPHIN=1 -DAPI_GX=1
+CFLAGS	= -g -O2 -Wall $(MACHDEP) $(INCLUDE) -DPLATFORM_GAMECUBE=1 -DPLATFORM_DOLPHIN=1 -DAPI_GX=1 $(OCT_DEFINES)
 CXXFLAGS	=	$(CFLAGS)
 # GECKOLOG=1: the log, live over a USB Gecko (to DolphinWorks' Debug console, or any program on its
 # COM port). Source/Main.cpp turns it on; the engine sends it, never making the game wait.
@@ -56,7 +63,7 @@ endif
 # list of directories containing libraries, this must be the top level containing
 # include and lib
 #---------------------------------------------------------------------------------
-ENGINE_LIB_DIR := $(CURDIR)/../Engine/Build/GCN
+ENGINE_LIB_DIR := $(CURDIR)/../Engine/Build/GCN$(OCT_VARIANT)
 BULLET_LIB_DIR := $(CURDIR)/../External/Bullet/Build/GCN
 LIBDIRS	:= $(ENGINE_LIB_DIR) $(BULLET_LIB_DIR)
 
