@@ -7,8 +7,8 @@ materials from other GameCube games' J3D data (BMD/BDL `MAT3`) exactly: TEV
 stages, texgens and texture matrices, colour channels, TEV and konst registers,
 indirect texturing, alpha compare, blend and Z mode.
 
-- Only the GameCube uses it. The editor (Vulkan), the PC and the 3DS draw the
-  material by its own settings, as before, so give those a sensible look too.
+- Only the GameCube uses it. The editor (Vulkan) draws the material by its own
+  settings, as before, so give those a sensible look too.
 - There is no editing UI. A tool writes the block into the asset; the editor
   keeps it when it saves the material again. Lua: `MaterialLite:HasGxProgram()`.
 - Code: `Engine/Source/Engine/Assets/GxProgram.h` (the structs and the texture

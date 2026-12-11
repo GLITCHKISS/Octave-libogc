@@ -104,8 +104,7 @@ boot log:
 
 ## Limitations / notes
 
-- **GameCube only** for now. Wii discs use encrypted partitions and are a separate
-  (much larger) job.
+- **GameCube only**, the engine's only game target.
 - Tested in **Dolphin** (which emulates the boot flow and DVD reads faithfully).
   Real-hardware disc boot should work the same, but confirm on your own setup.
 - The apploader is compiled from the bundled source; rebuild it with `make` in
