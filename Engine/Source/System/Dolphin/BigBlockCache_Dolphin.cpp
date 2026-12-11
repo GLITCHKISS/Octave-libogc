@@ -257,6 +257,20 @@ void BigBlockCacheReserve(size_t size, uint32_t count)
     }
 }
 
+// What the cache holds, for a log line: its blocks, their bytes, the biggest
+void BigBlockCacheStats(uint32_t* count, size_t* bytes, size_t* biggest)
+{
+    Lock lock;
+    *count = sNumKept;
+    *bytes = 0;
+    *biggest = 0;
+    for (uint32_t i = 0; i < sNumKept; ++i)
+    {
+        *bytes += sKept[i].mSize;
+        if (sKept[i].mSize > *biggest) *biggest = sKept[i].mSize;
+    }
+}
+
 // What the cache holds: free memory as far as the game is concerned (System.GetFreeMemory).
 size_t BigBlockCacheBytes()
 {

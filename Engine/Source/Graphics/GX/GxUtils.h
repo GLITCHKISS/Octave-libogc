@@ -155,6 +155,7 @@ bool GxGpuFree(void* block);
 // the heap's holes, and only then the region grown -- leaving the heap a little to grow into (GxGpuMem.cpp)
 void* GxGpuAllocTransient(uint32_t size);
 size_t GxGpuFreeBytes();         // its free blocks (free memory all the same)
+const char* GxMemoryReport();     // where the memory is, for a log line (GxGpuMem.cpp)
 void GxGpuRegionEnable(bool enable);   // on unless a game turns it off: then all from the heap
 // The region's book checked: null if sound, else what's wrong (outAddr: where; outIndex: which block). OctHeapCheck.
 const char* GxGpuCheck(uint32_t* outAddr, uint32_t* outIndex);

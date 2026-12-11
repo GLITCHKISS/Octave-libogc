@@ -434,6 +434,12 @@ static const float kGcIdleMarginUs = 2000.0f;
 static const uint32_t kGcIdleMaxSteps = 64;
 static const int kGcIdleStepKB = 1;        // (each idle step's debt: with the step multiplier, its work)
 static const int kGcCatchUpStepKB = 16;
+// And whatever the heap was after its last cycle, past kGcCeilingKB it catches up twice as hard. Its garbage shares the
+// heap with everything else, and its peaks were what left the heap in holes: a level's 1.6 MB live heap grew to 2.6 MB
+// between cycles, and at its peaks a 131 KB face texture found no hole to fit it (white eyes), and an item menu's
+// textures none (the console's log, 2026-12-11). Held under ~2 MB, the same run had no failed loads, at no cost to the
+// frame that showed.
+static const int kGcCeilingKB = 1792;
 
 static void LuaGcIdle(bool idle)
 {
@@ -456,9 +462,12 @@ static void LuaGcIdle(bool idle)
                 sGcBaseKB = lua_gc(L, LUA_GCCOUNT, 0);       // (a cycle finished: the live heap)
         }
     }
-    if (sGcBaseKB > 0 && lua_gc(L, LUA_GCCOUNT, 0) > sGcBaseKB + sGcBaseKB / 2)
+    const int heapKB = lua_gc(L, LUA_GCCOUNT, 0);
+    const bool overCeiling = heapKB > kGcCeilingKB;
+    if ((sGcBaseKB > 0 && heapKB > sGcBaseKB + sGcBaseKB / 2) || overCeiling)
     {
-        for (uint32_t n = 0; n < 4; ++n)
+        const uint32_t steps = overCeiling ? 8 : 4;
+        for (uint32_t n = 0; n < steps; ++n)
         {
             if (lua_gc(L, LUA_GCSTEP, kGcCatchUpStepKB))
             {
