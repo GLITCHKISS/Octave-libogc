@@ -1872,14 +1872,46 @@ void Renderer::Render(World* world, int32_t screenIndex)
                     {
                         GFX_EnableMaterials(true);
 
+                        // GX applies bands to the current depth buffer. Populate it with
+                        // scene geometry only, then depth-test actors against the lit map.
+                        // Keep both original lists intact for shadows and additional views.
+#if API_GX
+                        const bool splitScene = !mLightVolumeDraws.empty();
+#else
+                        const bool splitScene = false;
+#endif
+                        auto drawSolids = [&](const std::vector<DrawData>& draws, bool scene)
+                        {
+                            if (!splitScene)
+                            {
+                                RenderDraws(draws);
+                                return;
+                            }
+                            static const std::string receiverTag = LightVolume3D::SceneReceiverTag;
+                            for (const DrawData& draw : draws)
+                            {
+                                const bool receiver = draw.mNodeType == StaticMesh3D::GetStaticType() &&
+                                    draw.mNode->HasTag(receiverTag);
+                                if (receiver == scene)
+                                    draw.mNode->Render();
+                            }
+                        };
+
+                        GFX_SetPipelineState(PipelineConfig::Forward);
+                        if (splitScene)
+                        {
+                            drawSolids(mOpaqueDraws, true);
+                            drawSolids(mPostShadowOpaqueDraws, true);
+                            SCOPED_FRAME_STAT("DrawLightVol");
+                            RenderDraws(mLightVolumeDraws);
+                            GFX_SetPipelineState(PipelineConfig::Forward);
+                        }
                         {
                             SCOPED_FRAME_STAT("DrawOpaque");
-                            GFX_SetPipelineState(PipelineConfig::Forward);
-                            RenderDraws(mOpaqueDraws);
+                            drawSolids(mOpaqueDraws, false);
                             RenderDraws(mSimpleShadowDraws);
-                            // Reset state that was altered by shadow mesh draws.
                             GFX_SetPipelineState(PipelineConfig::Forward);
-                            RenderDraws(mPostShadowOpaqueDraws);
+                            drawSolids(mPostShadowOpaqueDraws, false);
                         }
 
                         // The casters' shadow texture laid straight down onto the receivers under them.
@@ -1887,16 +1919,6 @@ void Renderer::Render(World* world, int32_t screenIndex)
                         {
                             SCOPED_FRAME_STAT("DrawRecv");
                             GFX_DrawProjectedShadowReceivers(shadowReceivers);
-                        }
-
-                        // The light volumes: a colour added to every solid surface inside each (her and the props
-                        // included), before anything see-through is drawn over them
-                        if (!mLightVolumeDraws.empty())
-                        {
-                            SCOPED_FRAME_STAT("DrawLightVol");
-                            RenderDraws(mLightVolumeDraws);
-                            // Reset state that was altered by the volumes' passes.
-                            GFX_SetPipelineState(PipelineConfig::Forward);
                         }
 
                         // A refraction material among them shows what's behind it: the frame copied first.
