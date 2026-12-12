@@ -26,6 +26,7 @@
 #include "Nodes/3D/SkeletalMesh3d.h"
 #include "Nodes/3D/Particle3d.h"
 #include "Nodes/3D/ShadowMesh3d.h"
+#include "Nodes/3D/LightVolume3d.h"
 #include "Nodes/3D/TextMesh3d.h"
 
 #include "Assertion.h"
@@ -424,7 +425,8 @@ void GFX_EndFrame()
     gxClear.r = uint8_t(glm::clamp(clearColor.r * 255.0f, 0.0f, 255.0f));
     gxClear.g = uint8_t(glm::clamp(clearColor.g * 255.0f, 0.0f, 255.0f));
     gxClear.b = uint8_t(glm::clamp(clearColor.b * 255.0f, 0.0f, 255.0f));
-    gxClear.a = uint8_t(glm::clamp(clearColor.a * 255.0f, 0.0f, 255.0f));
+    gxClear.a = 0;      // (the frame's alpha starts each frame at 0: the shadow and light volumes mark it, and
+                        //  read any other value as a mark -- it's never seen, the copy to the screen drops it)
     GX_SetCopyClear(gxClear, GX_MAX_Z24);
 
     SystemState* systemState = &GetEngineState()->mSystem;
@@ -2239,6 +2241,120 @@ void GFX_DrawShadowMeshComp(ShadowMesh3D* shadowMeshComp)
         GX_SetAlphaUpdate(GX_TRUE);
         GX_SetCullMode(GX_CULL_FRONT); // Reverse triangle winding
         CallMeshDisplayList(mesh->GetResource()->mDisplayList, mesh->GetResource()->mDisplayListSize);
+    }
+}
+
+// LightVolume3D: a light's volume, as the shadow volumes above but adding a colour where they darken. Three passes over
+// the frame's destination alpha, which is 0 everywhere when they draw (the frame is cleared to it, materials never
+// write it, and each volume clears what it marked):
+//   (1) back faces, depth test greater: the volume's strength written to alpha where its far side is behind the seen
+//       surface -- surfaces inside it, and those in front of it;
+//   (2) front faces, depth test less-or-equal: where its near side is in front of the surface too (so the surface is
+//       inside), the colour times that alpha added to what's there, and the alpha set back to 0 as it's lit;
+//   (3) front faces, no depth test: every other mark (a surface in front of the volume) cleared.
+// With the camera inside the volume its near side is behind the camera, so (2) is instead its back faces with no depth
+// test: each mark is a surface inside, lit and cleared, and nothing is left for (3). Several volumes, nested or
+// overlapping, each add their own: steps where they nest, brighter where lamps meet. No fog on the colour.
+void GFX_DrawLightVolumeComp(LightVolume3D* lightVolumeComp)
+{
+    StaticMesh* mesh = lightVolumeComp->GetStaticMesh();
+    Camera3D* camera = gGxContext.mWorld->GetActiveCamera();
+
+    if (mesh != nullptr && camera != nullptr)
+    {
+        BindStaticMesh(mesh, nullptr);
+
+        // Shading: its colour and strength, unlit, from the channel's material register
+        gGxContext.mLighting.mEnabled = false;
+        gGxContext.mLighting.mColorChannel = false;
+
+        const glm::vec4 color = lightVolumeComp->GetColor();
+        auto toU8 = [](float v) { return uint8_t(glm::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+        GX_SetChanMatColor(GX_COLOR0A0, { toU8(color.r), toU8(color.g), toU8(color.b), toU8(color.a) });
+
+        // No texcoords here, so no indirect stage may be left reading one (a warp material's).
+        GxResetIndirect();
+        GX_SetNumTexGens(0);
+        GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+        GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+
+        GX_SetNumTevStages(1);
+
+        gGxContext.mLighting.mMaterialSrc = GX_SRC_REG;
+
+        // Matrices
+        Mtx model;
+        Mtx view;
+        Mtx modelView;
+
+        glm::mat4 modelSrc = glm::transpose(lightVolumeComp->GetRenderTransform());
+        glm::mat4 viewSrc = glm::transpose(camera->GetViewMatrix());
+
+        memcpy(model, &modelSrc, sizeof(float) * 4 * 3);
+        memcpy(view, &viewSrc, sizeof(float) * 4 * 3);
+        c_guMtxConcat(view, model, modelView);
+
+        GX_LoadPosMtxImm(modelView, GX_PNMTX0);
+
+        Mtx modelViewInv;
+        gGxContext.mObjectViewPos = glm::vec3(modelView[0][3], modelView[1][3], modelView[2][3]);
+        guMtxInverse(modelView, modelViewInv);
+        guMtxTranspose(modelViewInv, modelView);
+        GX_LoadNrmMtxImm(modelView, GX_PNMTX0);
+
+        SetupLightingChannels();
+
+        // No fog on the light's colour; recorded, so the next material that wants fog turns it back on
+        if (gGxContext.mFogType != GX_FOG_NONE && gGxContext.mApplyFog)
+        {
+            GX_SetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, { 0, 0, 0, 0 });
+            gGxContext.mApplyFog = false;
+        }
+
+        GX_SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+        GX_SetZCompLoc(GX_TRUE);
+
+        // The camera inside (its bounding sphere, with a margin for the near plane cutting the near side away)
+        static const float kInsideMargin = 0.5f;   // m
+        const Bounds bounds = lightVolumeComp->GetBounds();
+        const bool inside = glm::distance(camera->GetWorldPosition(), bounds.mCenter) < bounds.mRadius + kInsideMargin;
+
+        // (1) Back faces: mark
+        GX_SetZMode(GX_TRUE, GX_GREATER, GX_FALSE);
+        GX_SetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+        GX_SetColorUpdate(GX_FALSE);
+        GX_SetAlphaUpdate(GX_TRUE);
+        GX_SetCullMode(GX_CULL_BACK); // Reverse triangle winding
+        CallMeshDisplayList(mesh->GetResource()->mDisplayList, mesh->GetResource()->mDisplayListSize);
+
+        // (2) Light the marks: the colour times the mark's alpha added, the alpha written back to 0
+        if (inside)
+        {
+            GX_SetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+            GX_SetCullMode(GX_CULL_BACK); // (its back faces again: the near side is behind the camera)
+        }
+        else
+        {
+            GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+            GX_SetCullMode(GX_CULL_FRONT); // Reverse triangle winding
+        }
+        GX_SetBlendMode(GX_BM_BLEND, GX_BL_DSTALPHA, GX_BL_ONE, GX_LO_CLEAR);
+        GX_SetColorUpdate(GX_TRUE);
+        GX_SetAlphaUpdate(GX_TRUE);
+        GX_SetDstAlpha(GX_ENABLE, 0);
+        CallMeshDisplayList(mesh->GetResource()->mDisplayList, mesh->GetResource()->mDisplayListSize);
+        GX_SetDstAlpha(GX_DISABLE, 0);
+
+        // (3) Clear the marks left (surfaces in front of the volume)
+        if (!inside)
+        {
+            GX_SetZMode(GX_FALSE, GX_LEQUAL, GX_FALSE);
+            GX_SetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
+            GX_SetColorUpdate(GX_FALSE);
+            GX_SetAlphaUpdate(GX_TRUE);
+            GX_SetCullMode(GX_CULL_FRONT); // Reverse triangle winding
+            CallMeshDisplayList(mesh->GetResource()->mDisplayList, mesh->GetResource()->mDisplayListSize);
+        }
     }
 }
 

@@ -15,6 +15,7 @@ class SkeletalMesh;
 class StaticMesh3D;
 class SkeletalMesh3D;
 class ShadowMesh3D;
+class LightVolume3D;
 class InstancedMesh3D;
 class TextMesh3D;
 class Particle3D;
@@ -112,6 +113,7 @@ bool GFX_IsCpuSkinningRequired(SkeletalMesh3D* skeletalMeshComp);
 // ShadowMeshComp
 // ShadowMesh3D uses StaticMeshCompResource for now.
 void GFX_DrawShadowMeshComp(ShadowMesh3D* shadowMeshComp);
+void GFX_DrawLightVolumeComp(LightVolume3D* lightVolumeComp);
 
 // Projected shadows: the casters (skeletal meshes with Cast Shadows) drawn as a silhouette from an orthographic
 // camera straight above them into a texture, before the forward pass; then that texture laid straight down onto the

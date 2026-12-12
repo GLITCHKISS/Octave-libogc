@@ -351,6 +351,9 @@
     <ClCompile Include="Source\Engine\Nodes\3D\ShadowMesh3d.cpp">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Engine\Nodes\3D\LightVolume3d.cpp">
+      <Filter>Source Files\Engine\Nodes\3D</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Engine\Nodes\3D\SkeletalMesh3d.cpp">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClCompile>
@@ -972,6 +975,9 @@
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\Nodes\3D\ShadowMesh3d.h">
+      <Filter>Source Files\Engine\Nodes\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Nodes\3D\LightVolume3d.h">
       <Filter>Source Files\Engine\Nodes\3D</Filter>
     </ClInclude>
     <ClInclude Include="Source\Engine\Nodes\3D\SkeletalMesh3d.h">

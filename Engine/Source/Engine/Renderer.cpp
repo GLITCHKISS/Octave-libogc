@@ -143,6 +143,7 @@ namespace
 #endif
 #endif
 #include "Nodes/3D/ShadowMesh3d.h"
+#include "Nodes/3D/LightVolume3d.h"
 #if OCT_SPLINES
 #include "Nodes/3D/Spline3d.h"
 #endif
@@ -878,6 +879,7 @@ void Renderer::GatherDrawData(World* world)
     mShadowDraws.clear();
     mOpaqueDraws.clear();
     mSimpleShadowDraws.clear();
+    mLightVolumeDraws.clear();
     mPostShadowOpaqueDraws.clear();
     mTranslucentDraws.clear();
     mWireframeDraws.clear();
@@ -921,6 +923,7 @@ void Renderer::GatherDrawData(World* world)
 
                 Primitive3D* prim = (Primitive3D*)node;
                 bool simpleShadow = (data.mNodeType == ShadowMesh3D::GetStaticType());
+                bool lightVolume = (data.mNodeType == LightVolume3D::GetStaticType());
 
                 bool distanceCulled = false;
                 data.mDistance2 = glm::distance2(cameraPos, data.mBounds.mCenter);
@@ -940,6 +943,10 @@ void Renderer::GatherDrawData(World* world)
                     if (simpleShadow)
                     {
                         mSimpleShadowDraws.push_back(data);
+                    }
+                    else if (lightVolume)
+                    {
+                        mLightVolumeDraws.push_back(data);
                     }
                     else
                     {
@@ -1433,6 +1440,7 @@ void Renderer::FrustumCull(Camera3D* camera)
     int32_t drawsCulled = 0;
     drawsCulled += FrustumCullDraws(frustum, mOpaqueDraws);
     drawsCulled += FrustumCullDraws(frustum, mSimpleShadowDraws);
+    drawsCulled += FrustumCullDraws(frustum, mLightVolumeDraws);
     drawsCulled += FrustumCullDraws(frustum, mPostShadowOpaqueDraws);
     drawsCulled += FrustumCullDraws(frustum, mTranslucentDraws);
     drawsCulled += FrustumCullDraws(frustum, mWireframeDraws);
@@ -1879,6 +1887,16 @@ void Renderer::Render(World* world, int32_t screenIndex)
                         {
                             SCOPED_FRAME_STAT("DrawRecv");
                             GFX_DrawProjectedShadowReceivers(shadowReceivers);
+                        }
+
+                        // The light volumes: a colour added to every solid surface inside each (her and the props
+                        // included), before anything see-through is drawn over them
+                        if (!mLightVolumeDraws.empty())
+                        {
+                            SCOPED_FRAME_STAT("DrawLightVol");
+                            RenderDraws(mLightVolumeDraws);
+                            // Reset state that was altered by the volumes' passes.
+                            GFX_SetPipelineState(PipelineConfig::Forward);
                         }
 
                         // A refraction material among them shows what's behind it: the frame copied first.

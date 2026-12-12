@@ -406,6 +406,12 @@ void GFX_DrawShadowMeshComp(ShadowMesh3D* shadowMeshComp)
     DrawShadowMeshComp(shadowMeshComp);
 }
 
+void GFX_DrawLightVolumeComp(LightVolume3D* lightVolumeComp)
+{
+    // (the light volumes are the GameCube's: the editor's view doesn't draw them -- its proxy outline shows where)
+    (void)lightVolumeComp;
+}
+
 // Projected shadows, as the GX renderer's (its GFX_RenderProjectedShadowMap / GFX_DrawProjectedShadowReceivers are the
 // reference), for every caster wherever it is: the casters in groups -- each with those near enough to it to share
 // its box (a character and what's worn on it: a cape; a small one beside a big one) -- and each group its own silhouette, one flat grey over white,

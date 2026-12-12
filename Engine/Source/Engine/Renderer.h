@@ -249,6 +249,7 @@ private:
     std::vector<DrawData> mShadowDraws;
     std::vector<DrawData> mOpaqueDraws;
     std::vector<DrawData> mSimpleShadowDraws;
+    std::vector<DrawData> mLightVolumeDraws;      // (LightVolume3D: after everything solid, before see-through)
     std::vector<DrawData> mPostShadowOpaqueDraws; // (post-simple-shadow opaques. not talking about shadow mapping)
     std::vector<DrawData> mTranslucentDraws;
     std::vector<DrawData> mWireframeDraws;

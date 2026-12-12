@@ -117,6 +117,7 @@ void ForceLinkage()
     FORCE_LINK_CALL(Capsule3D);
 #endif
     FORCE_LINK_CALL(ShadowMesh3D);
+    FORCE_LINK_CALL(LightVolume3D);
 #if OCT_TEXT3D
     FORCE_LINK_CALL(TextMesh3D);
 #endif
